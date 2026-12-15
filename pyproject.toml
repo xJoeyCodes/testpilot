@@ -10,9 +10,13 @@ dependencies = [
 ]
 
 [dependency-groups]
-dev = [
+test = [
+    "coverage>=7,<8",
     "httpx>=0.28,<1",
     "pytest>=8,<10",
+]
+dev = [
+    { include-group = "test" },
     "ruff>=0.11,<1",
 ]
 

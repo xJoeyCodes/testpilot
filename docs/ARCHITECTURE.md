@@ -15,7 +15,7 @@ The synthetic payment service stores exact Decimal balances with two fractional 
 ## Execution boundary
 
 - Keep Gemini credentials in the host process. Stage only the approved fixture snapshot and generated tests for each run. Use a prebuilt runner image with dependencies installed, a non-root user, disabled networking, a read-only root filesystem, a bounded writable scratch area, dropped Linux capabilities, and no Docker socket or host credentials. Apply CPU, memory, process, and wall-clock limits.
-- Parse generated Python with AST and reject unsupported syntax or imports under the demo policy before execution. AST checks catch common unsupported constructs. The Docker configuration provides limited isolation for this local demo.
+- Compile generated Python to check syntax before execution. The Docker configuration provides limited isolation for this local demo. See the [runner guide](CODE-INTELLIGENCE.md) for setup, artifact handling, and operational limits.
 - Retain assertion details and fixture state needed to investigate a failure. Exclude held-out cases and defect labels from model context, including triage input. Store run artifacts outside the fixture snapshot.
 
 ## Evidence and gate
