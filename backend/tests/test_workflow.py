@@ -96,19 +96,31 @@ class Model:
         return ModelReply(content=json.dumps(data), input_tokens=3, output_tokens=4, total_tokens=7)
 
 
-def result(status):
+def result(status, revision=None):
+    runtime_error = status == "runtime_failure"
+    if runtime_error:
+        status = "failed"
     if status == "collection_error":
-        return ExecutionResult(status=status, errors=1, collection_errors=["fixture unavailable"])
+        return ExecutionResult(
+            status=status, revision=revision, errors=1, collection_errors=["fixture unavailable"]
+        )
     if status == "infrastructure_error":
-        return ExecutionResult(status=status, infrastructure_errors=["Docker unavailable"])
+        return ExecutionResult(
+            status=status, revision=revision, infrastructure_errors=["Docker unavailable"]
+        )
     return ExecutionResult(
         status=status,
+        revision=revision,
         total=1,
         passed=int(status == "passed"),
         failed=int(status == "failed"),
         tests=[
             CaseResult(
-                name="test_transfer", class_name="generated", status=status, duration_seconds=0.1
+                name="test_transfer",
+                class_name="generated",
+                status=status,
+                duration_seconds=0.1,
+                assertion_failure=status == "failed" and not runtime_error,
             )
         ],
     )
@@ -121,7 +133,7 @@ def run(model, statuses):
 
     def execute(target, revision, code=None):
         executions.append((revision, code))
-        return result(next(statuses))
+        return result(next(statuses), revision)
 
     state = analyse(
         Analysis(scenario=SCENARIOS["payment-1"]),
@@ -185,6 +197,16 @@ def test_infrastructure_cannot_be_classified_as_application_defect():
     assert state.report.outcome == "inconclusive" and len(state.attempts) == 1
 
 
+def test_candidate_runtime_failure_is_not_a_verified_regression():
+    model = Model(classification="likely_application_defect")
+    state, _, _ = run(model, ["passed", "passed", "passed", "runtime_failure"])
+    assert model.payloads[-1][1]["paired_failures"] == []
+    assert state.investigation is None
+    assert state.report.outcome == "inconclusive"
+    assert state.report.failing_tests == []
+    assert len(state.attempts) == 1
+
+
 def test_provider_failure_is_redacted_and_reported():
     model = Model()
 
@@ -209,7 +231,11 @@ async def test_api_schedules_persists_and_reopens_report(tmp_path, monkeypatch):
 
     def workflow(initial, model, save):
         return analyse(
-            initial, model, save, retrieve=retrieve, execute=lambda *args: result("passed")
+            initial,
+            model,
+            save,
+            retrieve=retrieve,
+            execute=lambda _target, revision, _code=None: result("passed", revision),
         )
 
     monkeypatch.setattr(analyses, "analyse", workflow)

@@ -7,6 +7,7 @@ from langsmith import tracing_context
 from pydantic import BaseModel, ValidationError
 
 from backend.app.qa.context import build_repository_context
+from backend.app.qa.gate import quality_gate
 from backend.app.qa.repository import RepositoryError
 from backend.app.qa.runner import run_payment_tests
 from backend.app.schemas.execution import TestExecutionResult
@@ -60,22 +61,6 @@ def _results(run: Analysis) -> dict[str, TestExecutionResult]:
         "generated.candidate": attempt.candidate if attempt else None,
     }
     return {name: result for name, result in results.items() if result is not None}
-
-
-def _regressions(results: dict[str, TestExecutionResult]) -> list[str]:
-    failures = []
-    for suite in ("baseline", "generated"):
-        base = results.get(f"{suite}.reference")
-        candidate = results.get(f"{suite}.candidate")
-        if not base or base.status != "passed" or not candidate or candidate.status != "failed":
-            continue
-        passed = {(case.class_name, case.name) for case in base.tests if case.status == "passed"}
-        failures.extend(
-            f"{suite}: {case.class_name}::{case.name}"
-            for case in candidate.tests
-            if case.status == "failed" and (case.class_name, case.name) in passed
-        )
-    return failures
 
 
 def _evidence(results: dict[str, TestExecutionResult]) -> dict:
@@ -180,8 +165,8 @@ def analyse(
         attempt.candidate = execute(target, candidate, code)
 
     def investigation(run: Analysis) -> None:
-        results = _results(run)
-        evidence = _evidence(results)
+        evidence = _evidence(_results(run))
+        paired_failures = quality_gate(run).verified_failures
         findings = ask(
             run,
             INVESTIGATE,
@@ -190,7 +175,7 @@ def analyse(
                 "plan": run.plan.model_dump(),
                 "generated_source": run.attempts[-1].source,
                 "evidence": evidence,
-                "paired_failures": _regressions(results),
+                "paired_failures": paired_failures,
             },
             Investigation,
         )
@@ -200,23 +185,21 @@ def analyse(
             raise WorkflowError("Application-defect hypothesis lacks a source citation.")
         for ref in findings.source_locations:
             check_reference(run.context, ref)
-        if findings.classification == "likely_application_defect" and not _regressions(results):
+        if findings.classification == "likely_application_defect" and not paired_failures:
             raise WorkflowError(
-                "Application-defect hypothesis lacks a passing reference comparison."
+                "Application-defect hypothesis lacks a verified assertion on the candidate."
             )
         run.investigation = findings
 
     def report(run: Analysis) -> None:
-        results = _results(run)
-        failures = _regressions(results)
-        if failures:
+        run.status = "error" if run.errors else "completed"
+        gate = quality_gate(run)
+        if gate.decision == "BLOCK":
             outcome, reason = (
                 "regression_observed",
-                "The same test passed on the reference and failed on the candidate.",
+                "The same test passed on the reference and failed a candidate assertion.",
             )
-        elif len(results) == 4 and all(
-            r.status == "passed" and r.passed > 0 and r.skipped == 0 for r in results.values()
-        ):
+        elif gate.decision == "PASS":
             outcome, reason = (
                 "checks_passed",
                 "Baseline and generated checks passed on both revisions.",
@@ -227,9 +210,11 @@ def analyse(
                 "Execution evidence is incomplete or does not isolate a regression.",
             )
         run.report = Report(
-            outcome=outcome, reason=reason, failing_tests=failures, attempts=len(run.attempts)
+            outcome=outcome,
+            reason=reason,
+            failing_tests=gate.verified_failures,
+            attempts=len(run.attempts),
         )
-        run.status = "error" if run.errors else "completed"
 
     def node(stage: Stage, action: Callable[[Analysis], None]):
         def wrapped(state: GraphState) -> GraphState:
