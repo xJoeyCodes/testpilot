@@ -1,0 +1,31 @@
+import logging
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
+
+from backend.app.api.health import router as health_router
+from backend.app.core.config import Settings
+from backend.app.schemas.service import AppMetadata
+
+logger = logging.getLogger("uvicorn.error.testpilot")
+
+
+def create_app(settings: Settings | None = None) -> FastAPI:
+    config = settings if settings is not None else Settings()
+    metadata = AppMetadata(name=config.app_name, version="0.1.0", environment=config.environment)
+
+    @asynccontextmanager
+    async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+        logger.info("Starting %s %s (%s)", metadata.name, metadata.version, metadata.environment)
+        yield
+        logger.info("Stopping %s", metadata.name)
+
+    app = FastAPI(title=metadata.name, version=metadata.version, lifespan=lifespan)
+
+    @app.get("/")
+    async def root() -> AppMetadata:
+        return metadata
+
+    app.include_router(health_router)
+    return app
