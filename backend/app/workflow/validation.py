@@ -122,3 +122,13 @@ def validate_suite(source: str, plan: RiskPlan) -> str:
     if expected:
         raise WorkflowError("Generated suite omitted a planned scenario.")
     return FIXTURE.read_text(encoding="utf-8") + "\n\n" + source
+
+
+def assertion_signatures(source: str) -> set[tuple[str, str]]:
+    """Track the executable assertions of a validated suite across collection repair."""
+    return {
+        (fn.name, ast.dump(stmt))
+        for fn in ast.parse(source).body
+        for stmt in fn.body
+        if isinstance(stmt, ast.Assert)
+    }

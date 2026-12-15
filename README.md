@@ -8,7 +8,7 @@ The planned demo introduces an idempotency regression that allows two debits whe
 
 ## Scope and status
 
-Step 3 adds [repository context extraction and a Docker test runner](docs/CODE-INTELLIGENCE.md) for the [simulated payment API](demo_apps/payment_api/README.md). The [local evaluation suite](evaluation/payment_api/README.md) remains separate.
+Step 4 connects Gemini and LangGraph to the [simulated payment API](demo_apps/payment_api/README.md) and [restricted Docker runner](docs/CODE-INTELLIGENCE.md). See the [AI workflow guide](docs/AI-WORKFLOW.md) to prepare the three scenarios, submit an analysis, and read its report.
 
 - Backend and workflow use Python 3.12, uv, FastAPI, Pydantic, HTTPX, LangGraph, and Gemini through the Google Gen AI SDK.
 - Verification uses Pytest, Coverage.py, restricted Docker execution, and GitHub Actions. Hypothesis or Faker can support synthetic cases where useful.
@@ -40,4 +40,4 @@ uv run --locked ruff check .
 uv run --locked ruff format --check .
 ```
 
-`backend/app` contains the factory, settings, routers, and response schemas. `backend/tests` exercises the API. The next milestone connects the context and execution components to the AI workflow. See the [roadmap](docs/ROADMAP.md), [architecture](docs/ARCHITECTURE.md), and [agent instructions](AGENTS.md).
+`backend/app` contains the factory, settings, routers, and response schemas. `backend/tests` exercises the API. The next milestone evaluates the workflow and connects its results to CI. See the [roadmap](docs/ROADMAP.md), [architecture](docs/ARCHITECTURE.md), and [agent instructions](AGENTS.md).

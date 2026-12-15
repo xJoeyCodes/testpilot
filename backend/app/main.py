@@ -1,17 +1,25 @@
 import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI
 
+from backend.app.api.analyses import AnalysisStore, analysis_router
 from backend.app.api.health import router as health_router
 from backend.app.core.config import Settings
 from backend.app.schemas.service import AppMetadata
+from backend.app.workflow.model import GeminiClient, ModelClient
 
 logger = logging.getLogger("uvicorn.error.testpilot")
 
 
-def create_app(settings: Settings | None = None) -> FastAPI:
+def create_app(
+    settings: Settings | None = None,
+    *,
+    model: ModelClient | None = None,
+    reports_dir: Path = Path("reports/analyses"),
+) -> FastAPI:
     config = settings if settings is not None else Settings()
     metadata = AppMetadata(name=config.app_name, version="0.1.0", environment=config.environment)
 
@@ -28,4 +36,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return metadata
 
     app.include_router(health_router)
+    app.include_router(
+        analysis_router(
+            model if model is not None else GeminiClient(config), AnalysisStore(reports_dir)
+        )
+    )
     return app
