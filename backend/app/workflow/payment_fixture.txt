@@ -1,4 +1,5 @@
 import asyncio
+import json
 
 import httpx
 import pytest
@@ -26,12 +27,20 @@ def payments():
             return response.json()["id"]
 
         def pay(self, source, destination, currency, amount, key):
+            before = self.request("GET", "/wallets/" + source).json().get("balance")
             response = self.request(
                 "POST", "/payments", headers={"Idempotency-Key": key},
                 json={"source_wallet_id": source, "destination_wallet_id": destination,
                       "currency": currency, "amount": amount},
             )
-            return {**response.json(), "status_code": response.status_code}
+            payload = response.json()
+            after = self.request("GET", "/wallets/" + source).json().get("balance")
+            print("TESTPILOT_PAYMENT " + json.dumps({
+                "source": source, "destination": destination, "currency": currency, "amount": amount,
+                "key": key, "status_code": response.status_code, "payment_id": payload.get("id"),
+                "balance_before": before, "balance_after": after,
+            }))
+            return {**payload, "status_code": response.status_code}
 
         def balance(self, wallet):
             response = self.request("GET", "/wallets/" + wallet)

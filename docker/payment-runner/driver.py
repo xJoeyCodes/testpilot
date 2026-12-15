@@ -51,6 +51,8 @@ def main() -> None:
                 "no:cacheprovider",
                 "--tb=short",
                 "--junitxml=/tmp/junit.xml",
+                "-o",
+                "junit_logging=system-out",
                 "--",
                 *sys.argv[1:],
             ],

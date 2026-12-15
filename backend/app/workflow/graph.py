@@ -20,6 +20,7 @@ from .contracts import (
     Report,
     RiskPlan,
     Stage,
+    StageTrace,
 )
 from .model import ModelClient, WorkflowError
 from .validation import assertion_signatures, check_plan, check_reference, validate_suite
@@ -235,6 +236,8 @@ def analyse(
             run = state["run"].model_copy(deep=True)
             run.stage, run.status = stage, "running"
             save(run)
+            started = monotonic()
+            error_count = len(run.errors)
             try:
                 action(run)
             except (WorkflowError, RepositoryError) as exc:
@@ -244,6 +247,22 @@ def analyse(
             except Exception as exc:
                 # Provider error bodies can contain prompts or secrets.
                 run.errors.append(f"{stage}: {type(exc).__name__}")
+            diagnostics = run.errors[error_count:]
+            if stage == "validation" and run.attempts and run.attempts[-1].validation_error:
+                diagnostics = diagnostics or [run.attempts[-1].validation_error]
+            if stage == "execution":
+                for name, result in _results(run).items():
+                    if result.status not in {"passed", "failed"}:
+                        diagnostics.append(f"{name}: {result.status}")
+                        diagnostics.extend(result.infrastructure_errors + result.collection_errors)
+            run.traces.append(
+                StageTrace(
+                    stage=stage,
+                    status="error" if diagnostics else "completed",
+                    duration_ms=round((monotonic() - started) * 1000),
+                    errors=diagnostics,
+                )
+            )
             save(run)
             return {"run": run}
 

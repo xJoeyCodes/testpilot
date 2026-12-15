@@ -1,4 +1,5 @@
 import json
+import re
 from collections import Counter
 from xml.etree import ElementTree
 
@@ -7,6 +8,7 @@ from pydantic import BaseModel, Field, ValidationError
 from backend.app.schemas.execution import (
     CoverageResult,
     ExecutionStatus,
+    PaymentObservation,
     TestCaseResult,
     TestExecutionResult,
 )
@@ -21,6 +23,20 @@ class RunArtifacts(BaseModel):
     stderr: str = Field(max_length=LOG_LIMIT)
     junit: str | None = Field(default=None, max_length=REPORT_LIMIT)
     coverage: str | None = Field(default=None, max_length=REPORT_LIMIT)
+
+
+def _payment_observations(case: ElementTree.Element) -> list[PaymentObservation]:
+    observations = []
+    for line in (case.findtext("system-out") or "").splitlines():
+        if line.startswith("TESTPILOT_PAYMENT "):
+            try:
+                observation = PaymentObservation.model_validate_json(
+                    line.removeprefix("TESTPILOT_PAYMENT ")
+                )
+            except ValidationError:
+                continue
+            observations.append(observation)
+    return observations
 
 
 def _junit_tests(document: str) -> list[TestCaseResult]:
@@ -48,6 +64,12 @@ def _junit_tests(document: str) -> list[TestCaseResult]:
                 duration_seconds=float(case.get("time", "0")),
                 message=message,
                 detail=detail,
+                assertion_failure=status == "failed"
+                and bool(
+                    re.search(r"(?m)(?:^|^E\s+|:\d+:\s*)AssertionError\b", detail or "")
+                    or (message or "").startswith("AssertionError")
+                ),
+                payments=_payment_observations(case),
             )
         )
     return cases

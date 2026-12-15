@@ -14,6 +14,18 @@ ExecutionStatus = Literal[
 ]
 
 
+class PaymentObservation(BaseModel):
+    source: str
+    destination: str
+    currency: str
+    amount: str
+    key: str
+    status_code: int
+    payment_id: str | None
+    balance_before: str | None
+    balance_after: str | None
+
+
 class TestCaseResult(BaseModel):
     name: str
     class_name: str
@@ -21,6 +33,8 @@ class TestCaseResult(BaseModel):
     duration_seconds: float = Field(ge=0, allow_inf_nan=False)
     message: str | None = None
     detail: str | None = None
+    assertion_failure: bool = False
+    payments: list[PaymentObservation] = Field(default_factory=list)
 
 
 class CoverageResult(BaseModel):

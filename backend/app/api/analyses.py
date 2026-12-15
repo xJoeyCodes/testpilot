@@ -73,7 +73,7 @@ def analysis_router(model: ModelClient, store: AnalysisStore) -> APIRouter:
         scenario = SCENARIOS.get(request.scenario_id)
         if scenario is None:
             raise HTTPException(status_code=422, detail="unknown payment scenario")
-        run = Analysis(scenario=scenario)
+        run = Analysis(scenario=scenario, origin="live")
         store.save(run)
         background.add_task(perform, run)
         return AnalysisAccepted(run_id=run.run_id)

@@ -101,9 +101,17 @@ SCENARIOS = {
 }
 
 
+class StageTrace(BaseModel):
+    stage: Stage
+    status: Literal["completed", "error"]
+    duration_ms: int = Field(ge=0)
+    errors: list[str] = Field(default_factory=list)
+
+
 class Analysis(BaseModel):
     run_id: UUID = Field(default_factory=uuid4)
     scenario: Scenario
+    origin: Literal["live", "replay", "unspecified"] = "unspecified"
     stage: Stage = "queued"
     status: Literal["queued", "running", "completed", "error"] = "queued"
     context: RepositoryContext | None = None
@@ -112,6 +120,7 @@ class Analysis(BaseModel):
     baseline_candidate: TestExecutionResult | None = None
     baseline_reference: TestExecutionResult | None = None
     investigation: Investigation | None = None
+    traces: list[StageTrace] = Field(default_factory=list)
     calls: list[ModelCall] = Field(default_factory=list)
     errors: list[str] = Field(default_factory=list)
     report: Report | None = None
