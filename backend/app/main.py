@@ -6,6 +6,7 @@ from pathlib import Path
 from fastapi import FastAPI
 
 from backend.app.api.analyses import AnalysisStore, analysis_router
+from backend.app.api.evaluations import evaluation_router
 from backend.app.api.health import router as health_router
 from backend.app.core.config import Settings
 from backend.app.schemas.service import AppMetadata
@@ -41,4 +42,5 @@ def create_app(
             model if model is not None else GeminiClient(config), AnalysisStore(reports_dir)
         )
     )
+    app.include_router(evaluation_router(reports_dir.parent / "evaluation"))
     return app

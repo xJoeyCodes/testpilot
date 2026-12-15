@@ -6,6 +6,7 @@ from uuid import UUID, uuid4
 from fastapi import APIRouter, BackgroundTasks, HTTPException
 from pydantic import BaseModel, ConfigDict
 
+from backend.app.qa.gate import QualityReport, quality_gate
 from backend.app.workflow.contracts import SCENARIOS, Analysis, Report, Scenario
 from backend.app.workflow.graph import analyse
 from backend.app.workflow.model import ModelClient
@@ -77,6 +78,13 @@ def analysis_router(model: ModelClient, store: AnalysisStore) -> APIRouter:
         store.save(run)
         background.add_task(perform, run)
         return AnalysisAccepted(run_id=run.run_id)
+
+    @router.get("/analyses/{run_id}/quality")
+    def analysis_quality(run_id: UUID) -> QualityReport:
+        run = store.read(run_id)
+        if run.status in {"queued", "running"}:
+            raise HTTPException(status_code=409, detail="Analysis is still running.")
+        return quality_gate(run)
 
     @router.get("/analyses/{run_id}")
     def get_analysis(run_id: UUID) -> Analysis:
