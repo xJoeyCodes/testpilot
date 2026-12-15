@@ -120,7 +120,7 @@ function Suite({ heading, result }: { heading: string; result: Execution }) {
     </div>
     {!!(result.collection_errors?.length || result.infrastructure_errors?.length) &&
       <ul className="diagnostics">{[...(result.collection_errors ?? []), ...(result.infrastructure_errors ?? [])].map((item, index) => <li key={index}>{item}</li>)}</ul>}
-    {!!result.tests?.length && <div className="table-scroll"><table>
+    {!!result.tests?.length && <div className="table-scroll" role="region" aria-label={heading + " test results"} tabIndex={0}><table>
       <caption className="sr-only">{heading}</caption>
       <thead><tr><th scope="col">Test</th><th scope="col">Result</th><th scope="col">Duration</th><th scope="col">Evidence</th></tr></thead>
       <tbody>{result.tests.map((test, index) => <tr key={index}>

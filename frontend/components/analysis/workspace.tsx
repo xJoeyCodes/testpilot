@@ -60,23 +60,23 @@ export function AnalysisWorkspace({ initialScenario, initialRun, recordedMode }:
   return <>
     <PageHeader title="Regression analysis" description="Compare payment revisions and inspect the evidence behind a quality decision."
       action={readOnly ? <Link href="/evaluation" className="button secondary">Back to evaluation</Link> : undefined} />
-    <section className="panel analysis-controls" aria-label="Analysis target">
+    <section className="panel analysis-controls" aria-label="Analysis settings">
       {readOnly ? <div className="target-field"><p className="field-label">Recorded scenario</p>
         <strong>{scenarioInfo(initialScenario).name}</strong></div> :
-        <label className="target-field"><span className="field-label">Analysis target</span>
-          <select value={selected?.id ?? ""} onChange={(event) => setSelection(event.target.value)} disabled={result.busy || !records.length}>
+        <div className="target-field"><label htmlFor="analysis-target" className="field-label">Analysis target</label>
+          <select id="analysis-target" value={selected?.id ?? ""} onChange={(event) => setSelection(event.target.value)} disabled={result.busy || !records.length}>
             {records.length ? records.map((item) => <option key={item.id} value={item.id}>{scenarioInfo(item.id).name}</option>)
-              : <option value="">{scenarios.loading ? "Loading scenariosâ€¦" : "No scenarios available"}</option>}
+              : <option value="">{scenarios.loading ? "Loading scenarios…" : "No scenarios available"}</option>}
           </select>
-        </label>}
+        </div>}
       <dl className="target-meta"><div><dt>Repository</dt><dd>Payment API</dd></div>
         <div><dt>Reference <ChevronRight size={12} aria-hidden="true" /> candidate</dt>
           <dd><code title={currentContext?.base_revision ?? displayed?.reference}>{shortRevision(currentContext?.base_revision ?? displayed?.reference)}</code>
-          <span aria-hidden="true"> â†’ </span><code title={currentContext?.candidate_revision ?? displayed?.candidate}>{shortRevision(currentContext?.candidate_revision ?? displayed?.candidate)}</code></dd></div>
+          <span aria-hidden="true"> → </span><code title={currentContext?.candidate_revision ?? displayed?.candidate}>{shortRevision(currentContext?.candidate_revision ?? displayed?.candidate)}</code></dd></div>
       </dl>
       {readOnly ? <span className="technical-label">{provenance}</span> :
         <button type="button" className="button primary" disabled={result.busy || !selected} onClick={() => selected && void result.start(selected.id)}>
-          <Play size={15} aria-hidden="true" />{result.busy ? (result.submitting ? "Startingâ€¦" : "Analysis running") : "Run analysis"}
+          <Play size={15} aria-hidden="true" />{result.busy ? (result.submitting ? "Starting…" : "Analysis running") : "Run analysis"}
         </button>}
     </section>
     {!readOnly && scenarios.error && <div className="mt-4"><Notice title="Scenarios unavailable" retry={scenarios.retry}>{scenarios.error}</Notice></div>}
@@ -86,14 +86,14 @@ export function AnalysisWorkspace({ initialScenario, initialRun, recordedMode }:
       <Metric name="Baseline tests" value={baseline?.total} detail="Candidate revision" />
       <Metric name="Generated tests" value={generated?.total} detail="Candidate revision" />
       <Metric name="Verified failures" value={result.gate?.verified_failures.length} detail="Quality gate evidence" />
-      <Metric name="Execution duration" value={duration.length ? seconds(duration.reduce((sum, item) => sum + item.duration_seconds, 0)) : "â€”"} detail={generated?.coverage ? percent(generated.coverage.percent_covered) + " generated coverage" : "All recorded suites"} />
+      <Metric name="Execution duration" value={duration.length ? seconds(duration.reduce((sum, item) => sum + item.duration_seconds, 0)) : null} detail={generated?.coverage ? percent(generated.coverage.percent_covered) + " generated coverage" : "All recorded suites"} />
     </dl>
     <div className="analysis-grid">
       <Progress run={current} />
       <div className="analysis-main">
         {current || result.runId ? <section className="panel decision-panel" aria-labelledby="decision-title">
           <div className="section-heading">
-            <div><h2 id="decision-title">Quality gate</h2><p><span>{current ? scenarioInfo(current.scenario.id).name + ' ? ' : ''}{provenance}</span> <span aria-hidden="true">Â·</span> <code title={result.runId}>{result.runId?.slice(0, 8)}</code></p></div>
+            <div><h2 id="decision-title">Quality gate</h2><p><span>{current ? scenarioInfo(current.scenario.id).name + " · " : ""}{provenance}</span> <span aria-hidden="true">·</span> <code title={result.runId}>{result.runId?.slice(0, 8)}</code></p></div>
             <Status value={result.gate?.decision ?? current?.status ?? "queued"} text={result.gate?.decision} />
           </div>
           <div className="panel-body" aria-live="polite">
@@ -101,12 +101,12 @@ export function AnalysisWorkspace({ initialScenario, initialRun, recordedMode }:
               {!!result.gate.verified_failures.length && <ul className="gate-evidence">{result.gate.verified_failures.map((item) => <li key={item}><code>{item}</code></li>)}</ul>}</>
               : result.gateError ? <Notice title="Quality decision unavailable" retry={result.retry}>{result.gateError}</Notice>
               : result.error ? <p className="muted">Waiting to reconnect to the run.</p>
-              : <p className="muted">{current && terminal(current) ? "Loading the backend decisionâ€¦" : "The decision will appear after execution and reporting."}</p>}
+              : <p className="muted">{current && terminal(current) ? "Loading the backend decision…" : "The decision will appear after execution and reporting."}</p>}
           </div>
         </section> : null}
         {current ? <Results key={current.run_id} run={current} gate={result.gate} /> :
           <section className="panel empty-workspace">
-            <h2>{result.loading ? "Loading analysisâ€¦" : result.error ? "Analysis unavailable" : "Ready to analyse"}</h2>
+            <h2>{result.loading ? "Loading analysis…" : result.error ? "Analysis unavailable" : "Ready to analyse"}</h2>
             <p>{result.loading ? "Waiting for the stored run or the first workflow update." : result.error ? "Retry the request to access its execution evidence." : "Select a scenario and run an analysis to review risks, generated tests and execution evidence."}</p>
             {!result.loading && <Link href="/evaluation" className="text-action">Explore recorded evidence <ArrowRight size={15} aria-hidden="true" /></Link>}
           </section>}

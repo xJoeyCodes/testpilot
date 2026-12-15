@@ -8,7 +8,7 @@ The planned demo introduces an idempotency regression that allows two debits whe
 
 ## Scope and status
 
-Step 4 connects Gemini and LangGraph to the [simulated payment API](demo_apps/payment_api/README.md) and [restricted Docker runner](docs/CODE-INTELLIGENCE.md). See the [AI workflow guide](docs/AI-WORKFLOW.md) to prepare the three scenarios, submit an analysis, and read its report.
+Step 6 adds a TestPilot dashboard for starting payment analyses, tracking workflow progress, and inspecting execution evidence and quality decisions. See the [dashboard guide](docs/DASHBOARD.md) for setup and browser checks and the [AI workflow guide](docs/AI-WORKFLOW.md) for live execution requirements.
 
 - Backend and workflow use Python 3.12, uv, FastAPI, Pydantic, HTTPX, LangGraph, and Gemini through the Google Gen AI SDK.
 - Verification uses Pytest, Coverage.py, restricted Docker execution, and GitHub Actions. Hypothesis or Faker can support synthetic cases where useful.
