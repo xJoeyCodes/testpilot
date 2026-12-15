@@ -10,7 +10,7 @@
 
 ## Payment fixture
 
-Use a small synthetic payment service with balances in integer minor units. An accepted payment debits the balance once. A retry with the same idempotency key and request returns the original result without another debit. Invalid amounts, insufficient funds and a reused key with a different request leave the balance unchanged. Requirements document these expected behaviours. The seeded variant breaks the retry debit invariant while the baseline suite still passes.
+The synthetic payment service stores exact Decimal balances with two fractional places for USD and six for simulated USDC. A successful payment debits and credits the same amount once. A matching retry returns the original result. Rejections leave balances and completed payments unchanged. The [fixture requirements](../demo_apps/payment_api/requirements.md) specify the HTTP and financial contract. Limit payment fixture context to its app files, baseline tests, requirements, and a source-only diff. The separate evaluation directory holds the regression patches, defect metadata, and held-out tests.
 
 ## Execution boundary
 

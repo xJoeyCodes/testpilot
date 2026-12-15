@@ -1,0 +1,14 @@
+--- a/demo_apps/payment_api/app/ledger.py
++++ b/demo_apps/payment_api/app/ledger.py
+@@ -55,10 +55,9 @@
+         with self._lock:
+             previous = self._requests.get(key)
+             if previous is not None:
+-                previous_request, previous_payment = previous
++                previous_request, _ = previous
+                 if previous_request != request:
+                     raise HTTPException(status_code=409, detail="idempotency key already used")
+-                return previous_payment
+
+             source = self._get_wallet(request.source_wallet_id)
+             destination = self._get_wallet(request.destination_wallet_id)

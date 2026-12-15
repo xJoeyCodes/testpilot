@@ -1,0 +1,7 @@
+--- a/demo_apps/payment_api/app/ledger.py
++++ b/demo_apps/payment_api/app/ledger.py
+@@ -13,4 +13,2 @@
+     unit = CURRENCY_UNIT[currency]
+-    if amount.as_tuple().exponent < unit.as_tuple().exponent:
+-        raise HTTPException(status_code=422, detail=f"excess precision for {currency}")
+     return amount.quantize(unit)

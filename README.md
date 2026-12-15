@@ -8,7 +8,7 @@ The planned demo introduces an idempotency regression that allows two debits whe
 
 ## Scope and status
 
-Step 1 provides the local backend and its verification commands. The payment regression demonstration is planned for later milestones.
+Step 2 adds an independent [simulated payment API](demo_apps/payment_api/README.md) and a [local evaluation suite](evaluation/payment_api/README.md). TestPilot's automated analysis comes in later milestones.
 
 - Backend and workflow use Python 3.12, uv, FastAPI, Pydantic, HTTPX, LangGraph, and Gemini through the Google Gen AI SDK.
 - Verification uses Pytest, Coverage.py, restricted Docker execution, and GitHub Actions. Hypothesis or Faker can support synthetic cases where useful.
@@ -40,4 +40,4 @@ uv run --locked ruff check .
 uv run --locked ruff format --check .
 ```
 
-`backend/app` contains the factory, settings, routers, and response schemas. `backend/tests` exercises the API. The next milestone adds the synthetic payment sandbox. See the [roadmap](docs/ROADMAP.md), [architecture](docs/ARCHITECTURE.md), and [agent instructions](AGENTS.md).
+`backend/app` contains the factory, settings, routers, and response schemas. `backend/tests` exercises the API. The next milestone adds code intelligence and test execution. See the [roadmap](docs/ROADMAP.md), [architecture](docs/ARCHITECTURE.md), and [agent instructions](AGENTS.md).

@@ -1,0 +1,11 @@
+--- a/demo_apps/payment_api/app/ledger.py
++++ b/demo_apps/payment_api/app/ledger.py
+@@ -66,8 +66,6 @@
+                 raise HTTPException(status_code=422, detail="wallets must be distinct")
+             if source.currency != request.currency or destination.currency != request.currency:
+                 raise HTTPException(status_code=409, detail="currency mismatch")
+-            if source.balance < amount:
+-                raise HTTPException(status_code=409, detail="insufficient funds")
+
+             payment = Payment(
+                 id=uuid4(),

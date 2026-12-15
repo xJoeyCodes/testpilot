@@ -1,0 +1,17 @@
+[
+  {
+    "patch": "patches/idempotency.patch",
+    "defect": "A replay with matching payment details creates a second payment and moves funds twice.",
+    "expected_failure": "test_duplicate_payment_moves_money_once"
+  },
+  {
+    "patch": "patches/insufficient_funds.patch",
+    "defect": "A payment larger than the source balance is accepted and overdraws the wallet.",
+    "expected_failure": "test_insufficient_funds_leave_both_balances_intact"
+  },
+  {
+    "patch": "patches/currency_precision.patch",
+    "defect": "An amount with excess fractional digits is rounded and processed.",
+    "expected_failure": "test_excess_usdc_precision_is_rejected"
+  }
+]
