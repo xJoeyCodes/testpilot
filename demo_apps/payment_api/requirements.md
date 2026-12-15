@@ -1,0 +1,8 @@
+# Payment API requirements
+
+- Wallets use UUID identifiers and hold either USD or simulated USDC. A wallet may start at zero or be seeded with a nonnegative synthetic balance.
+- Send amounts as plain decimal strings. Opening balances and individual payments are capped at 1,000,000,000,000 currency units. Payment amounts must be positive. USD permits at most two fractional digits and USDC permits at most six, including trailing fractional zeros. Reject excess precision with HTTP 422. Responses use fixed-scale decimal strings.
+- A completed payment moves the same amount from one wallet to another without fees. Both wallets must exist, be distinct, and match the payment currency. Return HTTP 404 for missing wallets, 422 for the same wallet, and 409 for a currency mismatch. Reject insufficient funds with HTTP 409. A successful transfer preserves the sum of the source and destination balances and keeps each balance nonnegative.
+- Every payment request requires a nonblank Idempotency-Key of up to 128 characters. Keys apply across the ledger. A valid replay with the same wallets, currency, and numeric amount returns the original payment ID and response with HTTP 201 and changes neither balance. Reusing a successful key for different valid payment details returns HTTP 409.
+- Rejected requests leave balances and previously completed payments intact, create no completed payment, and preserve the ability to retry an unused key. Successful payments have a UUID and status completed. GET by payment ID returns the stored result, or HTTP 404 for an unknown ID.
+- Health returns HTTP 200 and a status of ok.
