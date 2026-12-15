@@ -3,7 +3,7 @@
 | Stage | Deliverable | Done when |
 | --- | --- | --- |
 | **0. Project context** | README, agent instructions, architecture, and roadmap | Documentation is internally consistent and saved in local Git commits. |
-| **1. Backend foundation** | Python 3.12 uv project, FastAPI health endpoint, Pydantic run and report contracts, and a minimal CLI | Dependencies sync, an HTTPX-backed API test passes, and the CLI starts locally. |
+| **1. Backend foundation** | Locked Python 3.12 uv project, FastAPI health and metadata endpoints, typed responses, Swagger UI, and Ruff | Locked dependencies sync, HTTPX-backed endpoint tests and lint pass, and Uvicorn starts locally. |
 | **2. Payment sandbox** | Synthetic payment service, explicit business requirements, baseline Pytest suite, and reproducible good and regressed fixture revisions | Baseline tests pass on both revisions. A held-out evaluation test demonstrates the duplicate debit on the regressed revision and passes on the good revision. |
 | **3. Code intelligence and test execution** | Git diff and AST context builder, local fixture approval, and restricted Docker runner | A known scenario executes against both revisions. The runner records collected tests, logs, exit codes, and available coverage. Rejected targets and timeouts yield explicit errors. |
 | **4. AI workflow** | LangGraph orchestration with Gemini structured risk analysis, scenario selection, Pytest generation, and evidence-based triage | A live run against the approved fixture produces and executes a test. Recorded results capture whether the test exposed the seeded defect. |
