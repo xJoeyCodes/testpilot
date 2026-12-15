@@ -1,0 +1,47 @@
+name: TestPilot quality checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: "0.13.15"
+          require-checksums: true
+      - run: uv sync --locked
+      - name: Test TestPilot and payment baseline
+        run: uv run --locked pytest backend/tests demo_apps/payment_api/tests
+      - name: Verify the payment fixtures and their held-out controls
+        run: uv run --locked python -m evaluation.payment_api.verify
+      - name: Measure deterministic replay
+        run: uv run --locked python -m evaluation.payment_api.benchmark --mode replay
+      - name: Demonstrate that the quality gate blocks the regression fixtures
+        shell: bash
+        run: |
+          uv run --locked python -c 'import json; from pathlib import Path; data = json.loads(Path("reports/evaluation/replay/benchmark.json").read_text()); assert data["mode"] == "replay"; assert data["baseline"] == {"detected": 0, "assessed": 3, "rate": 0}; assert data["combined"] == {"detected": 3, "assessed": 3, "rate": 1}'
+          for scenario in payment-1 payment-2 payment-3; do
+            code=0
+            uv run --locked python -m backend.app.qa.quality "reports/evaluation/replay/$scenario.json" --format json > "reports/evaluation/replay/$scenario.gate.json" || code=$?
+            test "$code" -eq 1
+          done
+      - name: Save deterministic replay reports
+        if: always()
+        uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
+        with:
+          name: payment-deterministic-replay
+          path: reports/evaluation/replay/
+          if-no-files-found: ignore

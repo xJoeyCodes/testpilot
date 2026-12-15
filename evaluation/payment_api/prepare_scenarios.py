@@ -11,7 +11,8 @@ PATCH_REV = "2a10377885abef9158dd0bae2dbb2d9f45fa5b88"
 PATCHES = ("idempotency", "insufficient_funds", "currency_precision")
 
 
-def main() -> None:
+def prepare_scenarios() -> dict[str, str]:
+    prepared = {}
     with TemporaryDirectory() as directory:
         env = {**os.environ, "GIT_INDEX_FILE": str(Path(directory) / "index")}
         for role in ("AUTHOR", "COMMITTER"):
@@ -44,7 +45,13 @@ def main() -> None:
                 raise RuntimeError(f"Existing fixture ref differs: {ref}")
             if existing.returncode:
                 git("update-ref", ref, commit, "0" * 40)
-            print(f"{ref} {commit}")
+            prepared[f"payment-{index}"] = commit
+    return prepared
+
+
+def main() -> None:
+    for scenario, commit in prepare_scenarios().items():
+        print(f"refs/testpilot/{scenario} {commit}")
 
 
 if __name__ == "__main__":

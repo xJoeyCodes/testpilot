@@ -3,6 +3,7 @@ from typing import Literal
 
 from pydantic import BaseModel
 
+from backend.app.qa.artifacts import is_assertion_failure
 from backend.app.qa.repository import RepositoryError
 from backend.app.schemas.execution import TestCaseResult, TestExecutionResult
 from backend.app.workflow.contracts import Analysis, Attempt
@@ -65,11 +66,14 @@ def compare(
         changed = right[key]
         if base.status != "passed":
             continue
-        if changed.status == "passed" or (changed.status == "failed" and changed.assertion_failure):
+        assertion = changed.status == "failed" and (
+            changed.assertion_failure or is_assertion_failure(changed.message, changed.detail)
+        )
+        if changed.status == "passed" or assertion:
             result.valid += 1
         elif changed.status == "failed":
             result.invalid += 1
-        if changed.status == "failed" and changed.assertion_failure:
+        if assertion:
             result.verified.append((base, changed))
     result.complete = result.valid == len(left)
     return result

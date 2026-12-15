@@ -39,6 +39,13 @@ def _payment_observations(case: ElementTree.Element) -> list[PaymentObservation]
     return observations
 
 
+def is_assertion_failure(message: str | None, detail: str | None) -> bool:
+    return bool(
+        (message or "").startswith(("AssertionError", "assert "))
+        or re.search(r"(?m)(?:^|^E\s+|:\d+:\s*)AssertionError\b|^E\s+assert\b", detail or "")
+    )
+
+
 def _junit_tests(document: str) -> list[TestCaseResult]:
     if "<!DOCTYPE" in document.upper():
         raise ValueError("JUnit document may not contain a doctype")
@@ -64,11 +71,7 @@ def _junit_tests(document: str) -> list[TestCaseResult]:
                 duration_seconds=float(case.get("time", "0")),
                 message=message,
                 detail=detail,
-                assertion_failure=status == "failed"
-                and bool(
-                    re.search(r"(?m)(?:^|^E\s+|:\d+:\s*)AssertionError\b", detail or "")
-                    or (message or "").startswith("AssertionError")
-                ),
+                assertion_failure=status == "failed" and is_assertion_failure(message, detail),
                 payments=_payment_observations(case),
             )
         )

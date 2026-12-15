@@ -40,4 +40,4 @@ uv run --locked ruff check .
 uv run --locked ruff format --check .
 ```
 
-`backend/app` contains the factory, settings, routers, and response schemas. `backend/tests` exercises the API. The next milestone evaluates the workflow and connects its results to CI. See the [roadmap](docs/ROADMAP.md), [architecture](docs/ARCHITECTURE.md), and [agent instructions](AGENTS.md).
+`backend/app` contains the factory, settings, routers, and response schemas. `backend/tests` exercises the API. Step 5 adds reproducible payment benchmarks and a deterministic quality gate. See the [evaluation guide](docs/EVALUATION.md). See the [roadmap](docs/ROADMAP.md), [architecture](docs/ARCHITECTURE.md), and [agent instructions](AGENTS.md).

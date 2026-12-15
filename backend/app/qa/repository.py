@@ -50,7 +50,7 @@ def _git(repo: Path, *args: str) -> bytes:
             capture_output=True,
             env=env,
             check=False,
-            timeout=10,
+            timeout=30,
         )
     except (OSError, subprocess.TimeoutExpired) as exc:
         raise RepositoryError("local Git is unavailable or timed out") from exc
