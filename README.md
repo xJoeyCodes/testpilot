@@ -1,6 +1,6 @@
 # TestPilot
 
-TestPilot is an independent portfolio proof of concept for AI-assisted quality engineering in financial payment systems. The project is motivated by the AI-Native QA Automation Engineer role at BVNK and uses public payment-domain concepts. TestPilot has no affiliation with BVNK and uses its own simulated payment service. [BVNK public documentation](https://docs.bvnk.com/)
+TestPilot is an independent portfolio proof of concept for AI-assisted quality engineering in financial payment systems. 
 
 ## Demonstration
 
