@@ -1,0 +1,21 @@
+# Interview notes
+
+| Question | Answer grounded in this prototype |
+| --- | --- |
+| What problem does TestPilot solve? | A code change can break a payment contract while the existing suite stays green. TestPilot turns the change and documented behaviour into additional test cases, then collects evidence on both revisions. |
+| Why does this matter in financial software? | An HTTP success says little about whether a debit happened twice or both wallets stayed consistent. The fixture checks payment IDs, precise balances and retry behaviour. |
+| Where does AI help? | Gemini can propose risk hypotheses, choose missing scenarios and draft assertions from a bounded diff and real requirements. The [graph](../backend/app/workflow/graph.py) validates and executes based on deterministic rules. |
+| Why LangGraph? How do agents communicate? | The graph sequences typed state transitions, records stage progress and routes a syntax or collection failure to at most one repair. Planning, generation and investigation exchange data through the saved `Analysis` state. |
+| How is context retrieved? | [`build_repository_context`](../backend/app/qa/context.py) reads a source-only Git diff, uses AST for symbol locations and shared terms for code and tests. It includes requirements and absolute line references. The approved path list excludes held-out controls. |
+| How are model responses validated? | Pydantic checks response JSON. [`check_plan` and `validate_suite`](../backend/app/workflow/validation.py) check citations, planned functions, the fixture interface and a balance assertion. |
+| How is generated code executed? | [`run_payment_tests`](../backend/app/qa/runner.py) stages read-only fixture inputs in a disposable directory and invokes a prebuilt, restricted Docker image. The container runs as non-root with no external network and bounded resources. |
+| How are invalid tests and infrastructure failures identified? | The reference run catches assertions that fail on correct behaviour. The [artifact parser](../backend/app/qa/artifacts.py) distinguishes assertion failures from setup, collection and runner errors. Paired evidence supports a defect hypothesis. |
+| What makes this more than a test generator? | Both revisions execute the same validated test. A deterministic gate consumes matched execution evidence, and the dashboard exposes the underlying assertion, payment observations and reference run. |
+| How does the gate work? | [`quality_gate`](../backend/app/qa/gate.py) gives `BLOCK` for a matched reference pass and candidate assertion failure, `PASS` for complete valid checks with no verified regression and `REVIEW` for incomplete or invalid evidence. |
+| How is detection measured? | The [benchmark](EVALUATION.md) compares baseline against baseline plus additional tests on three seeded scenarios. The evaluator requires relevant observed payment behaviour before counting a generated detection. Replay found 3 of 3, with 0 of 3 for baseline alone. |
+| How do Decimal, idempotency and invariants fit together? | [`Ledger.transfer`](../demo_apps/payment_api/app/ledger.py) checks USD and USDC scale and uses Decimal for exact debit and credit. One lock covers the replay check and state change. A successful transfer preserves the balance sum, and a matching retry preserves both balances and the original ID. |
+| What implementation details needed the most care? | Keeping evaluation truth out of model inputs, preserving assertions across repair, and making the workflow report agree with the gate on runtime errors. These decisions are visible in the retrieval contract, graph tests and commit history. |
+| What trade-offs and limitations remain? | One approved fixture, in-process execution orchestration and file-backed reports keep the demo small. Replay proves orchestration and paired execution with reviewed inputs. Live Gemini and restricted Docker execution need a configured environment. |
+| What would you change before production? | Strengthen isolation, add durable scheduling and access controls, widen evaluation with independent cases, and compare repeat live runs before making reliability claims. |
+
+[Engineering decisions and code links](ENGINEERING.md)

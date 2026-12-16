@@ -2,7 +2,7 @@
 
 ## Runtime and data flow
 
-1. A CLI or FastAPI endpoint starts a run from the same Python service. A request selects an approved local fixture repository and a base and candidate Git revision. Pydantic validates requests, workflow state, and reports. The service resolves immutable commit IDs and verifies the repository against a local allowlist.
+1. FastAPI starts a run from a predefined payment scenario. The benchmark CLI uses the same graph. Pydantic validates requests, workflow state, and reports. The context builder resolves the scenario to immutable commit IDs and verifies the repository against a local allowlist.
 2. The context builder reads the Git diff, selected payment requirements, and bounded excerpts from changed modules and baseline tests. Python AST identifies changed functions and nearby test entry points. Held-out tests and defect labels reside outside the eligible context paths.
 3. LangGraph sequences risk analysis, missing scenario selection, test generation, execution, evidence-based triage, and report persistence. Gemini via the Google Gen AI SDK returns structured risks, scenarios, test source, and triage. Pydantic validates each response. Invalid responses produce a bounded retry or a recorded workflow error. The workflow gives the model no shell or Docker access.
 4. The host validates and stages generated test source. The Docker runner executes baseline and generated tests in separate invocations. It runs the same generated tests against clean snapshots of both revisions and collects exit codes, Pytest results, logs, and Coverage.py output when available.
@@ -22,4 +22,4 @@ The synthetic payment service stores exact Decimal balances with two fractional 
 
 Persist commit IDs, risk and scenario results, test identifiers and source, execution status per revision, available coverage, triage, and gate reasons. Identify failures by test and captured assertion. Record errors such as a timeout, runner failure, or missing report separately from a test assertion failure.
 
-A candidate baseline assertion failure or a generated test that passes on the base and fails an assertion on the candidate blocks the gate. Otherwise, require successful baseline runs and at least one generated test, with all generated tests passing on both revisions. Missing evidence or a generated test that fails on the base yields an inconclusive result. Both a block and an inconclusive result return nonzero exit codes.
+A matched baseline or generated test that passes on the reference and fails a candidate assertion yields `BLOCK`. Passing requires complete valid baseline and generated suites on both revisions. Missing evidence or a generated test that fails on the reference can yield `REVIEW`. The CLI uses exit 0 for `PASS`, 1 for `BLOCK` and 2 for `REVIEW`. The evaluator additionally checks whether observations match the targeted financial regression. [Engineering decisions](ENGINEERING.md) · [Measured outcomes](EVALUATION.md)

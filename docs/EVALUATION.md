@@ -27,6 +27,22 @@ uv run --locked python -m evaluation.payment_api.benchmark --mode live
 
 The benchmark JSON and one analysis JSON per scenario are stored under `reports/evaluation/<mode>/`. Each analysis includes ordered workflow traces with stage, status, duration and diagnostics, plus the origin of the run. Held-out tests, defect labels and adjudication logic stay inside the evaluator. The three cases share one synthetic application and one hand-selected reference. Replay fixtures deliberately cover the seeded changes. These results describe this small benchmark only.
 
+## Measured results
+
+One fresh deterministic replay on 16 December 2026 assessed all three scenarios. The default app passed all 3 baseline and 5 held-out checks. Each candidate passed all 3 baseline checks and failed exactly its intended held-out case. Each replay test passed on the reference and failed a relevant assertion on the candidate.
+
+| Scenario | Baseline detected | With replay test | Gate | Wall time | Suite execution | Replay line coverage, ref / candidate |
+| --- | --- | --- | --- | ---: | ---: | ---: |
+| payment-1 · Duplicate debit | No | Yes | BLOCK | 72.297 s | 66.187 s | 88.4% / 88.3% |
+| payment-2 · Insufficient funds | No | Yes | BLOCK | 84.672 s | 78.999 s | 81.8% / 86.6% |
+| payment-3 · USDC precision | No | Yes | BLOCK | 72.812 s | 63.062 s | 75.2% / 86.6% |
+
+The baseline found **0/3** defects. Baseline plus reviewed replay tests found **3/3**. There were **3 valid**, **0 invalid** and **0 unassessed** additional tests, with **0 reference false positives**. The three runs took 229.781 seconds of wall time and 208.248 seconds of suite execution. Baseline candidate line coverage was 91.7%, 91.6% and 91.6%. Coverage describes what lines executed. A test can cover the payment path while missing the retry, overdraft or precision assertion that exposes a change.
+
+For payment-1, the reference source balance moved from USD 20.00 to 17.75 on the first transfer and stayed at 17.75 on retry. The candidate moved from 20.00 to 17.75 and then to 15.50. The replay test failed on the second payment ID and the recorded balance observations established the second debit. The same run produced `BLOCK` in the dashboard and CLI. [Captured execution evidence](images/execution.png)
+
+Gemini configuration and Docker were unavailable on the verification machine. Actual submissions terminated with `REVIEW` for missing Gemini settings, and a restricted-runner smoke call reported the missing Docker CLI as an infrastructure error. Live token usage, model latency and live detection rates are unavailable. Replay executes reviewed test cases through a deterministic model double, so its detection rate reflects those cases on this fixture. [Evaluation screenshot](images/evaluation.png)
+
 ## Gate decisions
 
 | Decision | Exit | Evidence |
