@@ -3,6 +3,7 @@ import json
 import pytest
 from httpx import ASGITransport, AsyncClient
 
+from backend.app.api import analyses
 from backend.app.main import create_app
 from backend.app.workflow.contracts import SCENARIOS, Analysis
 
@@ -10,6 +11,32 @@ from backend.app.workflow.contracts import SCENARIOS, Analysis
 @pytest.fixture
 def anyio_backend():
     return "asyncio"
+
+
+def test_analysis_store_retries_windows_file_sharing_error(tmp_path, monkeypatch):
+    store = analyses.AnalysisStore(tmp_path)
+    run = Analysis(scenario=SCENARIOS["payment-1"])
+    store.save(run)
+    replace = analyses.os.replace
+    attempts = 0
+
+    def busy_file(source, target):
+        nonlocal attempts
+        attempts += 1
+        if attempts == 1:
+            assert Analysis.model_validate_json(target.read_bytes()).status == "queued"
+            locked = PermissionError("Sharing violation")
+            locked.winerror = 32
+            raise locked
+        replace(source, target)
+
+    monkeypatch.setattr(analyses.os, "replace", busy_file)
+    monkeypatch.setattr(analyses, "sleep", lambda _: None)
+    run.status = "completed"
+    store.save(run)
+    assert attempts == 2
+    assert store.read(run.run_id).status == "completed"
+    assert list(tmp_path.iterdir()) == [tmp_path / f"{run.run_id}.json"]
 
 
 @pytest.mark.anyio

@@ -1,6 +1,7 @@
 import os
 from pathlib import Path
 from threading import Lock
+from time import sleep
 from uuid import UUID, uuid4
 
 from fastapi import APIRouter, BackgroundTasks, HTTPException
@@ -33,8 +34,16 @@ class AnalysisStore:
         temporary = target.with_suffix(f".{uuid4().hex}.tmp")
         try:
             temporary.write_text(run.model_dump_json(indent=2), encoding="utf-8")
-            with self._lock:
-                os.replace(temporary, target)
+            for attempt in range(6):
+                try:
+                    with self._lock:
+                        os.replace(temporary, target)
+                    break
+                except PermissionError as exc:
+                    # A Windows sync or scanning process can briefly hold the file open.
+                    if getattr(exc, "winerror", None) not in {5, 32, 33} or attempt == 5:
+                        raise
+                    sleep(0.05 * 2**attempt)
         finally:
             temporary.unlink(missing_ok=True)
 
