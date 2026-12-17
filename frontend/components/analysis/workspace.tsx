@@ -42,6 +42,8 @@ export function AnalysisWorkspace({ initialScenario, initialRun, recordedMode }:
   const scenarios = useResource(getScenarios);
   const result = useAnalysis(initialRun, recordedMode, initialScenario);
   const [selection, setSelection] = useState(initialScenario);
+  const [accessCode, setAccessCode] = useState("");
+  const requireAccessCode = process.env.NEXT_PUBLIC_TESTPILOT_REQUIRE_ACCESS_CODE === "true";
   const records = scenarios.data ?? [];
   const selected = records.find((item) => item.id === (selection || result.run?.scenario.id))
     ?? records[0];
@@ -54,6 +56,7 @@ export function AnalysisWorkspace({ initialScenario, initialRun, recordedMode }:
   const readOnly = !!recordedMode;
   const baseline = current?.baseline_candidate;
   const generated = attempt?.candidate;
+  const start = () => selected && void result.start(selected.id, accessCode || undefined);
   const duration = [current?.baseline_reference, baseline,
     ...(current?.attempts ?? []).flatMap((entry) => [entry.reference, entry.candidate])]
     .filter((value) => value != null);
@@ -68,6 +71,11 @@ export function AnalysisWorkspace({ initialScenario, initialRun, recordedMode }:
             {records.length ? records.map((item) => <option key={item.id} value={item.id}>{scenarioInfo(item.id).name}</option>)
               : <option value="">{scenarios.loading ? "Loading scenarios…" : "No scenarios available"}</option>}
           </select>
+          {requireAccessCode && <>
+            <label htmlFor="analysis-access-code" className="field-label">Demo access code</label>
+            <input id="analysis-access-code" type="password" autoComplete="off" value={accessCode}
+              disabled={result.busy} onChange={(event) => setAccessCode(event.target.value)} />
+          </>}
         </div>}
       <dl className="target-meta"><div><dt>Repository</dt><dd>Payment API</dd></div>
         <div><dt>Reference <ChevronRight size={12} aria-hidden="true" /> candidate</dt>
@@ -75,12 +83,13 @@ export function AnalysisWorkspace({ initialScenario, initialRun, recordedMode }:
           <span aria-hidden="true"> → </span><code title={currentContext?.candidate_revision ?? displayed?.candidate}>{shortRevision(currentContext?.candidate_revision ?? displayed?.candidate)}</code></dd></div>
       </dl>
       {readOnly ? <span className="technical-label">{provenance}</span> :
-        <button type="button" className="button primary" disabled={result.busy || !selected} onClick={() => selected && void result.start(selected.id)}>
+        <button type="button" className="button primary"
+          disabled={result.busy || !selected || (requireAccessCode && !accessCode)} onClick={start}>
           <Play size={15} aria-hidden="true" />{result.busy ? (result.submitting ? "Starting…" : "Analysis running") : "Run analysis"}
         </button>}
     </section>
     {!readOnly && scenarios.error && <div className="mt-4"><Notice title="Scenarios unavailable" retry={scenarios.retry}>{scenarios.error}</Notice></div>}
-    {result.submitError && <div className="mt-4"><Notice title="Analysis could not start" retry={() => selected && void result.start(selected.id)}>{result.submitError}</Notice></div>}
+    {result.submitError && <div className="mt-4"><Notice title="Analysis could not start" retry={start}>{result.submitError}</Notice></div>}
     {result.error && <div className="mt-4"><Notice title={current && !terminal(current) ? "Connection interrupted" : "Run unavailable"} retry={result.retry}>{result.error}</Notice></div>}
     <dl aria-label="Execution summary" className="panel metrics analysis-metrics">
       <Metric name="Baseline tests" value={baseline?.total} detail="Candidate revision" />

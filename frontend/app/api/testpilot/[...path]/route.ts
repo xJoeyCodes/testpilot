@@ -12,9 +12,15 @@ async function forward(request: NextRequest, context: Context) {
   try {
     const origin = new URL(process.env.TESTPILOT_API_URL ?? "http://127.0.0.1:8000");
     const url = new URL("/api/v1/" + path, origin);
+    const headers = new Headers();
+    if (post) {
+      headers.set("Content-Type", "application/json");
+      const accessCode = request.headers.get("X-TestPilot-Access-Code");
+      if (accessCode) headers.set("X-TestPilot-Access-Code", accessCode);
+    }
     const response = await fetch(url, {
       method: request.method,
-      headers: post ? { "Content-Type": "application/json" } : undefined,
+      headers,
       body: post ? await request.text() : undefined,
       cache: "no-store", redirect: "error",
       signal: AbortSignal.any([request.signal, AbortSignal.timeout(12000)]),

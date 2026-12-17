@@ -65,14 +65,14 @@ export function useAnalysis(initialRun: string, recordedMode: EvaluationMode | u
     return () => { controller.abort(); window.clearTimeout(timer); };
   }, [target, revision]);
 
-  async function start(scenario: string) {
+  async function start(scenario: string, accessCode?: string) {
     if (submission.current || busy || !scenario) return;
     const controller = new AbortController();
     submission.current = controller;
     setSubmitting(true);
     setSubmitError("");
     try {
-      const accepted = await startRun(scenario, controller.signal);
+      const accepted = await startRun(scenario, controller.signal, accessCode);
       if (controller.signal.aborted) return;
       const params = new URLSearchParams({ scenario, run: accepted.run_id });
       window.history.replaceState(null, "", "/analysis?" + params);

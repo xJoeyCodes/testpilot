@@ -38,6 +38,8 @@ Run that command from the repository root. Refresh Evaluation after it writes th
 
 ## Integration and checks
 
+For a hosted dashboard with a managed test runner, see [Vercel Sandbox setup](VERCEL-SANDBOX.md).
+
 The browser communicates with a same-origin Next.js route that forwards the dashboard's API allowlist to FastAPI. FastAPI exposes read-only views of the saved benchmark and its runs, plus the existing deterministic decision for a completed analysis. Gate logic remains in Python. The proxy configuration is server-only.
 
 Run these from `frontend/`.

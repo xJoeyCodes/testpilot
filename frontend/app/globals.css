@@ -136,8 +136,8 @@ a { color: inherit; text-decoration: none; }
 .analysis-controls { display: grid; grid-template-columns: minmax(180px,1fr) minmax(0,1.3fr) auto; align-items: end; gap: 22px; padding: 17px 20px; }
 .target-field { display: grid; gap: 5px; min-width: 0; }
 .field-label,.target-meta dt { font-size: 12px; font-weight: 550; color: var(--color-muted); }
-.target-field select,.inline-field select { min-height: 42px; padding: 8px 11px; border-radius: 7px; border: 1px solid var(--color-border-strong); color: var(--color-heading); background: var(--color-surface-secondary); }
-.target-field select { width: 100%; }
+.target-field select,.target-field input,.inline-field select { min-height: 42px; padding: 8px 11px; border-radius: 7px; border: 1px solid var(--color-border-strong); color: var(--color-heading); background: var(--color-surface-secondary); }
+.target-field select,.target-field input { width: 100%; }
 .target-field select:disabled { color: var(--color-muted); }
 .target-meta { display: flex; min-width: 0; align-items: center; gap: 24px; align-self: center; }
 .target-meta dt { display: flex; align-items: center; gap: 4px; }

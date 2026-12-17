@@ -3,6 +3,7 @@ import type { Analysis, Evaluation, EvaluationMode, Gate, Scenario } from "./typ
 export class ApiError extends Error {
   constructor(public readonly status: number) {
     super(status === 404 ? "This run or saved report is unavailable."
+      : status === 403 ? "Enter a valid demo access code to run an analysis."
       : status === 422 ? "Select an available payment scenario."
       : "TestPilot could not reach the requested data. Check the backend and retry.");
   }
@@ -16,9 +17,9 @@ async function api<T>(path: string, init?: RequestInit): Promise<T> {
 
 export const getHealth = (signal?: AbortSignal) => api<{ status: string }>("health", { signal });
 export const getScenarios = (signal?: AbortSignal) => api<Scenario[]>("scenarios", { signal });
-export const startRun = (scenario_id: string, signal: AbortSignal) =>
+export const startRun = (scenario_id: string, signal: AbortSignal, accessCode?: string) =>
   api<{ run_id: string; status: string }>("analyses", {
-    method: "POST", signal, headers: { "Content-Type": "application/json" },
+    method: "POST", signal, headers: accessCode ? { "X-TestPilot-Access-Code": accessCode } : undefined,
     body: JSON.stringify({ scenario_id }),
   });
 export const getRun = (id: string, signal: AbortSignal) =>
