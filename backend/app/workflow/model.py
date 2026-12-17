@@ -1,4 +1,5 @@
 import json
+import ssl
 from typing import Protocol
 
 from google import genai
@@ -36,7 +37,10 @@ class GeminiClient:
         with genai.Client(
             api_key=self.key.get_secret_value(),
             vertexai=False,
-            http_options=types.HttpOptions(timeout=60000),
+            http_options=types.HttpOptions(
+                timeout=60000,
+                client_args={"verify": ssl.create_default_context()},
+            ),
         ) as client:
             response = client.models.generate_content(
                 model=self.name,
