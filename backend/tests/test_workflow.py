@@ -229,7 +229,7 @@ def anyio_backend():
 async def test_api_schedules_persists_and_reopens_report(tmp_path, monkeypatch):
     model = Model()
 
-    def workflow(initial, model, save):
+    def workflow(initial, model, save, *, execute):
         return analyse(
             initial,
             model,

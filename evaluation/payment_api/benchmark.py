@@ -8,6 +8,7 @@ from time import monotonic
 from backend.app.core.config import Settings
 from backend.app.qa.gate import compare, compare_generated, quality_gate
 from backend.app.qa.runner import run_payment_tests
+from backend.app.qa.vercel_runner import VercelRunner
 from backend.app.workflow.contracts import SCENARIOS, Analysis
 from backend.app.workflow.graph import analyse
 from backend.app.workflow.model import GeminiClient
@@ -94,7 +95,11 @@ def benchmark(mode: str, output: Path) -> dict:
         scenario = configured.model_copy(update={"candidate": revisions[key]})
         if mode == "live":
             model = GeminiClient(settings)
-            execute = run_payment_tests
+            execute = (
+                VercelRunner(settings.runner_snapshot_id)
+                if settings.runner == "vercel"
+                else run_payment_tests
+            )
         else:
             model = ReplayModel(key)
             execute = ReplayExecutor({scenario.reference, scenario.candidate}, model, snapshots)

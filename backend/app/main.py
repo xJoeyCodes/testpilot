@@ -9,6 +9,8 @@ from backend.app.api.analyses import AnalysisStore, analysis_router
 from backend.app.api.evaluations import evaluation_router
 from backend.app.api.health import router as health_router
 from backend.app.core.config import Settings
+from backend.app.qa.runner import run_payment_tests
+from backend.app.qa.vercel_runner import VercelRunner
 from backend.app.schemas.service import AppMetadata
 from backend.app.workflow.model import GeminiClient, ModelClient
 
@@ -19,9 +21,10 @@ def create_app(
     settings: Settings | None = None,
     *,
     model: ModelClient | None = None,
-    reports_dir: Path = Path("reports/analyses"),
+    reports_dir: Path | None = None,
 ) -> FastAPI:
     config = settings if settings is not None else Settings()
+    reports_dir = reports_dir if reports_dir is not None else config.reports_dir
     metadata = AppMetadata(name=config.app_name, version="0.1.0", environment=config.environment)
 
     @asynccontextmanager
@@ -39,7 +42,13 @@ def create_app(
     app.include_router(health_router)
     app.include_router(
         analysis_router(
-            model if model is not None else GeminiClient(config), AnalysisStore(reports_dir)
+            model if model is not None else GeminiClient(config),
+            AnalysisStore(reports_dir),
+            VercelRunner(config.runner_snapshot_id)
+            if config.runner == "vercel"
+            else run_payment_tests,
+            access_code=config.access_code,
+            require_access_code=config.runner == "vercel",
         )
     )
     app.include_router(evaluation_router(reports_dir.parent / "evaluation"))

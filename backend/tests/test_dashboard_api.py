@@ -4,6 +4,7 @@ import pytest
 from httpx import ASGITransport, AsyncClient
 
 from backend.app.api import analyses
+from backend.app.core.config import Settings
 from backend.app.main import create_app
 from backend.app.workflow.contracts import SCENARIOS, Analysis
 
@@ -11,6 +12,24 @@ from backend.app.workflow.contracts import SCENARIOS, Analysis
 @pytest.fixture
 def anyio_backend():
     return "asyncio"
+
+
+@pytest.mark.anyio
+async def test_vercel_analysis_requires_the_configured_access_code(tmp_path, monkeypatch):
+    monkeypatch.setattr(analyses, "analyse", lambda *args, **kwargs: None)
+    app = create_app(
+        Settings(runner="vercel", access_code="synthetic-demo-code"), reports_dir=tmp_path
+    )
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        request = {"scenario_id": "payment-1"}
+        denied = await client.post("/api/v1/analyses", json=request)
+        assert denied.status_code == 403 and not list(tmp_path.iterdir())
+        accepted = await client.post(
+            "/api/v1/analyses",
+            json=request,
+            headers={"X-TestPilot-Access-Code": "synthetic-demo-code"},
+        )
+        assert accepted.status_code == 202
 
 
 def test_analysis_store_retries_windows_file_sharing_error(tmp_path, monkeypatch):

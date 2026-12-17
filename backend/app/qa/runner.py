@@ -101,6 +101,20 @@ def _text(output: bytes | str | None) -> str:
     return (output or "")[:LOG_LIMIT]
 
 
+def select_test_files(snapshot: dict[str, str], generated_source: str | None) -> dict[str, str]:
+    test_paths = () if generated_source is not None else BASELINE
+    if any(path not in snapshot for path in (*SOURCE, *test_paths)):
+        raise RepositoryError("selected revision has an incomplete payment fixture")
+    selected = {path: snapshot[path] for path in (*SOURCE, *test_paths)}
+    if generated_source is not None:
+        if len(generated_source.encode("utf-8")) > MAX_BLOB_BYTES:
+            raise RepositoryError("generated test exceeds size limit")
+        compile(generated_source, GENERATED_PATH, "exec")
+        check_content(generated_source, GENERATED_PATH)
+        selected[GENERATED_PATH] = generated_source
+    return selected
+
+
 def run_payment_tests(
     target: DemoTarget, revision: str, generated_source: str | None = None
 ) -> TestExecutionResult:
@@ -109,17 +123,7 @@ def run_payment_tests(
     try:
         commit = resolve_revision(target, revision)
         snapshot = read_snapshot(target, commit)
-        generated = generated_source is not None
-        test_paths = () if generated else BASELINE
-        if any(path not in snapshot for path in (*SOURCE, *test_paths)):
-            raise RepositoryError("selected revision has an incomplete payment fixture")
-        selected = {path: snapshot[path] for path in (*SOURCE, *test_paths)}
-        if generated_source is not None:
-            if len(generated_source.encode("utf-8")) > MAX_BLOB_BYTES:
-                raise RepositoryError("generated test exceeds size limit")
-            compile(generated_source, GENERATED_PATH, "exec")
-            check_content(generated_source, GENERATED_PATH)
-            selected[GENERATED_PATH] = generated_source
+        selected = select_test_files(snapshot, generated_source)
     except (RepositoryError, SyntaxError, UnicodeError, ValueError) as exc:
         message = (
             f"invalid generated Python at line {exc.lineno}"
@@ -148,7 +152,7 @@ def run_payment_tests(
             if "," in str(workspace):
                 raise OSError("temporary workspace path contains a comma")
             name = f"testpilot-{uuid4().hex}"
-            result = _run_container(workspace, name, generated)
+            result = _run_container(workspace, name, generated_source is not None)
     except OSError:
         result = TestExecutionResult(
             status="infrastructure_error",
