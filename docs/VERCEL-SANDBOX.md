@@ -33,6 +33,27 @@ uv sync --locked
 uv run --locked python -m evaluation.payment_api.prepare_scenarios && uv run --locked uvicorn backend.app.main:create_app --factory --host 0.0.0.0 --port "$PORT"
 ```
 
+Render's managed checkout may be shallow and have no Git remote. For the free hosted
+demo, prepare the approved fixture refs locally, then export their immutable history:
+
+```shell
+uv run --locked python -m evaluation.payment_api.prepare_scenarios
+git bundle create artifacts/payment-fixtures.bundle refs/testpilot/payment-1 refs/testpilot/payment-2 refs/testpilot/payment-3
+git bundle verify artifacts/payment-fixtures.bundle
+```
+
+Base64-encode the bundle and upload the encoded text as a Render secret file named
+`payment-fixtures.b64`. Use `uv sync --locked` as the build command and this start command:
+
+```shell
+base64 -d /etc/secrets/payment-fixtures.b64 > /tmp/payment-fixtures.bundle && git fetch --no-tags /tmp/payment-fixtures.bundle 'refs/testpilot/*:refs/testpilot/*' && uv run --locked uvicorn backend.app.main:create_app --factory --host 0.0.0.0 --port "$PORT"
+```
+
+The bundle restores the original reference and candidate commit IDs without requiring
+GitHub credentials on the service. The repository allowlist still limits model context
+and execution files. On the free plan, use `reports/analyses` for reports and expect
+them to be lost on service restart, redeploy, or idle spin-down.
+
 Configure these settings on the managed backend:
 
 | Variable | Value |

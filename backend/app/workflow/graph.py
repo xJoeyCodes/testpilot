@@ -38,8 +38,10 @@ line, indent each statement by four spaces, put each statement on a separate lin
 separate functions with a blank line. Do not combine statements with semicolons.
 A supplied function-scoped fixture makes real in-process HTTP calls to the approved app:
 payments.wallet(currency, opening_string) returns a new wallet ID.
-payments.pay(source_id, destination_id, currency, amount_string, key_string) returns a dict
-with status_code and the JSON response fields. Assign each pay result to a local variable.
+payments.pay(source_id, destination_id, currency, amount_string, key_string) returns a flat dict.
+Read response fields directly as result["status_code"], result["id"], result["status"],
+result["amount"] or result["detail"]. There is no nested JSON field or response object.
+Every call to payments.pay must be assigned to a local variable, even if its result is unused.
 payments.balance(wallet_id) returns a fixed-scale decimal string. Include an explicit
 assert payments.balance(wallet_id) == "expected amount" after transfers in every test.
 Use only these methods, local variables, literal strings or integers and response subscripts.
