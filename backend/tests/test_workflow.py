@@ -4,6 +4,7 @@ import pytest
 from httpx import ASGITransport, AsyncClient
 
 from backend.app.api import analyses
+from backend.app.core.config import Settings
 from backend.app.main import create_app
 from backend.app.schemas.execution import TestCaseResult as CaseResult
 from backend.app.schemas.execution import TestExecutionResult as ExecutionResult
@@ -239,7 +240,8 @@ async def test_api_schedules_persists_and_reopens_report(tmp_path, monkeypatch):
         )
 
     monkeypatch.setattr(analyses, "analyse", workflow)
-    app = create_app(model=model, reports_dir=tmp_path)
+    settings = Settings(_env_file=None, runner="docker", access_code=None)
+    app = create_app(settings, model=model, reports_dir=tmp_path)
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         scenarios = (await client.get("/api/v1/scenarios")).json()
         assert {s["id"] for s in scenarios} == set(SCENARIOS)
@@ -250,7 +252,7 @@ async def test_api_schedules_persists_and_reopens_report(tmp_path, monkeypatch):
         assert accepted.status_code == 202 and accepted.json()["status"] == "queued"
     run_id = accepted.json()["run_id"]
     async with AsyncClient(
-        transport=ASGITransport(app=create_app(model=model, reports_dir=tmp_path)),
+        transport=ASGITransport(app=create_app(settings, model=model, reports_dir=tmp_path)),
         base_url="http://test",
     ) as client:
         saved = await client.get(f"/api/v1/analyses/{run_id}")

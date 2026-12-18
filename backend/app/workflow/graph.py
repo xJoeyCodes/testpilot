@@ -32,6 +32,10 @@ and cite a relevant source excerpt (path and absolute line). Choose up to five d
 Plan functional payment API tests with synthetic wallets and explicit expected balances."""
 GENERATE = """Implement the plan as independent Pytest functions, one per planned test_name.
 Write only def test_name(payments): functions, with assignments and simple assert comparisons.
+The source field must contain valid multiline Python. Encode line breaks as \\n in the JSON
+string so they become actual newlines when decoded. Start each def on its own unindented
+line, indent each statement by four spaces, put each statement on a separate line, and
+separate functions with a blank line. Do not combine statements with semicolons.
 A supplied function-scoped fixture makes real in-process HTTP calls to the approved app:
 payments.wallet(currency, opening_string) returns a new wallet ID.
 payments.pay(source_id, destination_id, currency, amount_string, key_string) returns a dict
