@@ -1,5 +1,24 @@
 import { expect, test } from "@playwright/test";
 
+test("overview explains the three checks and links to the existing analysis page", async ({ page }) => {
+  const scenarios = ["payment-1", "payment-2", "payment-3"].map((id) => ({ id, target: "payment-api", reference: "reference", candidate: id }));
+  await page.route("**/api/testpilot/scenarios", (route) => route.fulfill({ json: scenarios }));
+  await page.route("**/api/testpilot/health", (route) => route.fulfill({ json: { status: "ok" } }));
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "How an analysis works" })).toBeVisible();
+  await expect(page.getByText("One transfer, the original payment ID and no second debit.")).toBeVisible();
+  await expect(page.getByText("The payment is rejected and both balances stay unchanged.")).toBeVisible();
+  await expect(page.getByText("Reject excess precision (2 decimals for USD, 6 for USDC).")).toBeVisible();
+  const targets = ["Payment idempotency", "Insufficient funds", "Currency precision"];
+  for (const [index, name] of targets.entries()) {
+    await expect(page.getByRole("link", { name: "Analyse " + name })).toHaveAttribute("href", "/analysis?scenario=" + scenarios[index].id);
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  await page.getByRole("link", { name: "Analyse Currency precision" }).click();
+  await expect(page.getByRole("combobox", { name: "Analysis target" })).toHaveValue("payment-3");
+});
+
 test("starts a real analysis once and reads the persisted backend decision", async ({ page }) => {
   let submissions = 0;
   page.on("request", (request) => {
