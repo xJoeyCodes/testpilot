@@ -5,6 +5,7 @@ test("overview explains the three checks and links to the existing analysis page
   await page.route("**/api/testpilot/scenarios", (route) => route.fulfill({ json: scenarios }));
   await page.route("**/api/testpilot/health", (route) => route.fulfill({ json: { status: "ok" } }));
   await page.goto("/");
+  await expect(page.getByRole("link", { name: "TestPilot on GitHub" })).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "How an analysis works" })).toBeVisible();
   await expect(page.getByText("One transfer, the original payment ID and no second debit.")).toBeVisible();
   await expect(page.getByText("The payment is rejected and both balances stay unchanged.")).toBeVisible();

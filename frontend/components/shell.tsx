@@ -1,6 +1,5 @@
 "use client";
 
-import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
@@ -41,7 +40,6 @@ export function AppShell({ children }: { children: ReactNode }) {
             <span className={"dot " + health} aria-hidden="true" />
             {health === "online" ? "Backend connected" : health === "offline" ? "Backend unavailable" : "Checking backend"}
           </span>
-          <a className="repository-link" aria-label="TestPilot on GitHub" href="https://github.com/xJoeyCodes/testpilot"><span>GitHub</span><ArrowUpRight size={15} aria-hidden="true" /></a>
         </div>
       </div>
     </header>
