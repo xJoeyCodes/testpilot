@@ -68,6 +68,25 @@ Configure these settings on the managed backend:
 
 The host can serve recorded replay data from the `evaluation` directory next to the configured analyses directory. Live analyses do not require a saved benchmark. Hosted Sandbox mode requires the demo code by default. For public demonstrations, set `TESTPILOT_ALLOW_PUBLIC_ANALYSES=true` on the backend. All public visitors share the project's model and execution quotas. Visitors can check service health and open a run if they know its UUID.
 
+### Restore recorded evaluation on a free host
+
+After running the local replay benchmark, package only its summary and three recorded analyses:
+
+```shell
+tar -czf artifacts/evaluation-replay.tar.gz -C reports/evaluation replay/benchmark.json replay/payment-1.json replay/payment-2.json replay/payment-3.json
+```
+
+Upload the Base64-encoded archive as a Render secret file named `payment-evaluation-replay.b64`.
+Insert these steps into the service start command before Uvicorn starts:
+
+```shell
+base64 -d /etc/secrets/payment-evaluation-replay.b64 > /tmp/payment-evaluation-replay.tar.gz && mkdir -p reports/evaluation && tar -xzf /tmp/payment-evaluation-replay.tar.gz -C reports/evaluation
+```
+
+This restores the saved deterministic replay dataset after restarts and idle spin-down.
+The Evaluation page labels it as replay evidence. Live analyses remain separate, and
+temporary live reports are still lost when the free service restarts.
+
 ## Connect the dashboard
 
 Set `TESTPILOT_API_URL` in the Vercel frontend project to the managed backend's HTTPS origin. Set `NEXT_PUBLIC_TESTPILOT_REQUIRE_ACCESS_CODE=true` for an invited demo or `false` for a public demo with `TESTPILOT_ALLOW_PUBLIC_ANALYSES=true` on the backend. Redeploy the frontend, check `/api/testpilot/health`, then submit **Payment idempotency** from Analysis. The dashboard sends an entered code in a request header and stores only the scenario and run ID in the URL.

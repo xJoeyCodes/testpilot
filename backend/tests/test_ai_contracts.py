@@ -1,6 +1,7 @@
 from unittest.mock import Mock, patch
 
 import pytest
+from google.genai import errors
 from pydantic import ValidationError
 
 from backend.app.core.config import Settings
@@ -47,6 +48,32 @@ def test_gemini_structured_request_and_usage(monkeypatch: pytest.MonkeyPatch) ->
     )
     assert GeneratedSuite.model_validate_json(reply.content).source == "example"
     assert reply.total_tokens == 6
+    retry = client.call_args.kwargs["http_options"].retry_options
+    assert retry.attempts == 3
+    assert retry.http_status_codes == [500, 502, 503, 504]
+
+
+@pytest.mark.parametrize(
+    ("code", "expected"),
+    [
+        (503, "Gemini temporarily unavailable (HTTP 503). Try again later."),
+        (429, "Gemini rate limit reached (HTTP 429). Try again later."),
+    ],
+)
+def test_gemini_provider_failures_expose_safe_diagnostics(code: int, expected: str) -> None:
+    adapter = GeminiClient(
+        Settings(
+            _env_file=None, gemini_api_key="local-test-placeholder", gemini_model_id="mock-model"
+        )
+    )
+    with patch("backend.app.workflow.model.genai.Client") as client:
+        generate = client.return_value.__enter__.return_value.models.generate_content
+        generate.side_effect = errors.APIError(
+            code, {"error": {"message": "private provider details"}}
+        )
+        with pytest.raises(WorkflowError) as failure:
+            adapter.generate("Generate tests.", {"context": "fixture"}, GeneratedSuite)
+    assert str(failure.value) == expected
 
 
 def test_rejects_malformed_structured_plan() -> None:
