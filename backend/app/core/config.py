@@ -21,6 +21,7 @@ class Settings(BaseSettings):
     runner_snapshot_id: str = ""
     reports_dir: Path = Path("reports/analyses")
     access_code: SecretStr | None = None
+    allow_public_analyses: bool = False
     gemini_api_key: SecretStr | None = Field(
         default=None, validation_alias=AliasChoices("GEMINI_API_KEY", "TESTPILOT_GEMINI_API_KEY")
     )

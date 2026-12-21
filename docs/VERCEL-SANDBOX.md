@@ -62,14 +62,15 @@ Configure these settings on the managed backend:
 | `TESTPILOT_RUNNER_SNAPSHOT_ID` | Snapshot ID returned by the preparation command |
 | `TESTPILOT_REPORTS_DIR` | A writable analyses directory on the host's persistent volume |
 | `TESTPILOT_ACCESS_CODE` | A private demo code shared with invited visitors |
+| `TESTPILOT_ALLOW_PUBLIC_ANALYSES` | `true` permits anyone to start an analysis without a code. Defaults to `false`. |
 | `GEMINI_API_KEY` and `GEMINI_MODEL` | The backend's existing Gemini settings |
 | `VERCEL_TOKEN`, `VERCEL_TEAM_ID` and `VERCEL_PROJECT_ID` | Sandbox SDK credentials if the host runs outside Vercel |
 
-The host can serve recorded replay data from the `evaluation` directory next to the configured analyses directory. Live analyses do not require a saved benchmark. In hosted Sandbox mode the backend requires the demo code before scheduling an analysis. Visitors can still check service health and open a run if they know its UUID.
+The host can serve recorded replay data from the `evaluation` directory next to the configured analyses directory. Live analyses do not require a saved benchmark. Hosted Sandbox mode requires the demo code by default. For public demonstrations, set `TESTPILOT_ALLOW_PUBLIC_ANALYSES=true` on the backend. All public visitors share the project's model and execution quotas. Visitors can check service health and open a run if they know its UUID.
 
 ## Connect the dashboard
 
-Set `TESTPILOT_API_URL` in the Vercel frontend project to the managed backend's HTTPS origin. Set `NEXT_PUBLIC_TESTPILOT_REQUIRE_ACCESS_CODE=true` to show the access code field. Redeploy the frontend, check `/api/testpilot/health`, then submit **Payment idempotency** from Analysis. The dashboard sends the code in a request header and stores only the scenario and run ID in the URL.
+Set `TESTPILOT_API_URL` in the Vercel frontend project to the managed backend's HTTPS origin. Set `NEXT_PUBLIC_TESTPILOT_REQUIRE_ACCESS_CODE=true` for an invited demo or `false` for a public demo with `TESTPILOT_ALLOW_PUBLIC_ANALYSES=true` on the backend. Redeploy the frontend, check `/api/testpilot/health`, then submit **Payment idempotency** from Analysis. The dashboard sends an entered code in a request header and stores only the scenario and run ID in the URL.
 
 For a measured live benchmark, use the same runner settings and run `uv run --locked python -m evaluation.payment_api.benchmark --mode live`. The gate still compares paired results from the same test and validated fixture revisions.
 

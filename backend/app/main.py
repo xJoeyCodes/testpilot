@@ -47,8 +47,8 @@ def create_app(
             VercelRunner(config.runner_snapshot_id)
             if config.runner == "vercel"
             else run_payment_tests,
-            access_code=config.access_code,
-            require_access_code=config.runner == "vercel",
+            access_code=None if config.allow_public_analyses else config.access_code,
+            require_access_code=config.runner == "vercel" and not config.allow_public_analyses,
         )
     )
     app.include_router(evaluation_router(reports_dir.parent / "evaluation"))

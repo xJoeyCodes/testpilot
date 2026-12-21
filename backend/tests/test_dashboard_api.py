@@ -18,7 +18,13 @@ def anyio_backend():
 async def test_vercel_analysis_requires_the_configured_access_code(tmp_path, monkeypatch):
     monkeypatch.setattr(analyses, "analyse", lambda *args, **kwargs: None)
     app = create_app(
-        Settings(runner="vercel", access_code="synthetic-demo-code"), reports_dir=tmp_path
+        Settings(
+            _env_file=None,
+            runner="vercel",
+            access_code="synthetic-demo-code",
+            allow_public_analyses=False,
+        ),
+        reports_dir=tmp_path,
     )
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         request = {"scenario_id": "payment-1"}
@@ -30,6 +36,28 @@ async def test_vercel_analysis_requires_the_configured_access_code(tmp_path, mon
             headers={"X-TestPilot-Access-Code": "synthetic-demo-code"},
         )
         assert accepted.status_code == 202
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("access_code", [None, "synthetic-demo-code"])
+async def test_public_vercel_analysis_accepts_requests_without_a_code(
+    tmp_path, monkeypatch, access_code
+):
+    monkeypatch.setattr(analyses, "analyse", lambda *args, **kwargs: None)
+    app = create_app(
+        Settings(
+            _env_file=None,
+            runner="vercel",
+            access_code=access_code,
+            allow_public_analyses=True,
+        ),
+        reports_dir=tmp_path,
+    )
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        accepted = await client.post("/api/v1/analyses", json={"scenario_id": "payment-1"})
+        assert accepted.status_code == 202
+        run = await client.get(f"/api/v1/analyses/{accepted.json()['run_id']}")
+        assert run.status_code == 200
 
 
 def test_analysis_store_retries_windows_file_sharing_error(tmp_path, monkeypatch):
