@@ -47,30 +47,31 @@ export function EvaluationWorkspace() {
       </div>
       <section className="panel mb-4" aria-labelledby="detection-heading">
         <div className="section-heading"><div><h2 id="detection-heading">Defect detection</h2>
-          <p>Each scenario contributes at most one detection per suite.</p></div></div>
+          <p>A detection requires a test that passes on the correct version and fails on the changed version. Each scenario counts once per suite.</p></div></div>
         <div className="panel-body"><DetectionBar heading="Existing baseline" value={result.baseline} size={result.scenario_count} />
           <DetectionBar heading={combined} value={result.combined} size={result.scenario_count} /></div>
       </section>
       <dl className="panel metrics mb-4" aria-label="Measured evaluation metrics">
-        <Metric name={replay ? "Valid replay tests" : "Valid generated tests"} value={result.valid_generated_tests} />
+        <Metric name={replay ? "Valid replay tests" : "Valid generated tests"} value={result.valid_generated_tests} detail="Validated on both versions" />
         <Metric name="Invalid tests" value={result.invalid_generated_tests} />
-        <Metric name="Reference false positives" value={result.false_positives_on_reference} />
+        <Metric name="Reference false positives" value={result.false_positives_on_reference} detail="Failures on the correct version" />
         <Metric name="Workflow duration" value={seconds(result.duration_seconds)} detail={result.model_tokens.total_tokens == null ? undefined : result.model_tokens.total_tokens.toLocaleString() + " model tokens"} />
       </dl>
       <section className="panel" aria-labelledby="comparison-heading">
         <div className="section-heading"><div><h2 id="comparison-heading">Scenario comparison</h2>
           <p>Open a run to see the paired execution and gate evidence.</p></div></div>
-        <div className="table-scroll"><table>
+        <div className="table-scroll evaluation-table"><table role="table">
           <caption className="sr-only">Payment benchmark comparison</caption>
-          <thead><tr><th scope="col">Scenario</th><th scope="col">Baseline</th><th scope="col">{combined}</th>
+          <thead role="rowgroup"><tr role="row"><th scope="col">Scenario</th><th scope="col">Baseline</th><th scope="col">{combined}</th>
             {allCovered && <th scope="col">Candidate coverage <span className="table-detail">Baseline / additional tests</span></th>}<th scope="col">Quality gate</th></tr></thead>
-          <tbody>{result.scenarios.map((row) => <tr key={row.scenario}>
+          <tbody role="rowgroup">{result.scenarios.map((row) => <tr role="row" key={row.scenario}>
             <th scope="row"><Link className="evidence-link" href={"/analysis?recorded=" + result.mode + "&scenario=" + encodeURIComponent(row.scenario)}>
               {scenarioInfo(row.scenario).name}<ArrowRight size={14} aria-hidden="true" /></Link>
               <span className="table-detail">{seconds(row.duration_seconds)}</span></th>
-            <td>{outcome(row.baseline_assessed, row.baseline_detected)}</td><td>{outcome(row.combined_assessed, row.combined_detected)}</td>
-            {allCovered && <td className="duration">{percent(row.execution.baseline_candidate?.coverage?.percent_covered)} / {percent(row.execution.generated_candidate?.coverage?.percent_covered)}</td>}
-            <td><Status value={row.gate.decision} text={row.gate.decision} /></td>
+            <td><span className="mobile-label" aria-hidden="true">Baseline</span><span>{outcome(row.baseline_assessed, row.baseline_detected)}</span></td>
+            <td><span className="mobile-label" aria-hidden="true">{combined}</span><span>{outcome(row.combined_assessed, row.combined_detected)}</span></td>
+            {allCovered && <td className="duration"><span className="mobile-label" aria-hidden="true">Candidate coverage (baseline / additional)</span><span>{percent(row.execution.baseline_candidate?.coverage?.percent_covered)} / {percent(row.execution.generated_candidate?.coverage?.percent_covered)}</span></td>}
+            <td><span className="mobile-label" aria-hidden="true">Quality gate</span><Status value={row.gate.decision} text={row.gate.decision} /></td>
           </tr>)}</tbody></table></div>
       </section>
       <div className="flat-section"><p>Results describe this small synthetic benchmark. Coverage is measured separately for each test suite.</p>

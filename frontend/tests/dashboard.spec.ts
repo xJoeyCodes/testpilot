@@ -1,4 +1,10 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
+import type { Analysis, Gate } from "../lib/types";
+
+async function expectResponsive(page: Page, width: number) {
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  await expect(page.getByRole("navigation", { name: "Primary" })).toBeVisible();
+}
 
 test("overview explains the three checks and links to the existing analysis page", async ({ page }) => {
   const scenarios = ["payment-1", "payment-2", "payment-3"].map((id) => ({ id, target: "payment-api", reference: "reference", candidate: id }));
@@ -14,10 +20,15 @@ test("overview explains the three checks and links to the existing analysis page
   for (const [index, name] of targets.entries()) {
     await expect(page.getByRole("link", { name: "Analyse " + name })).toHaveAttribute("href", "/analysis?scenario=" + scenarios[index].id);
   }
-  await page.setViewportSize({ width: 390, height: 844 });
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  for (const width of [768, 390, 360, 320]) {
+    await page.setViewportSize({ width, height: 844 });
+    await expectResponsive(page, width);
+  }
   await page.getByRole("link", { name: "Analyse Currency precision" }).click();
   await expect(page.getByRole("combobox", { name: "Analysis target" })).toHaveValue("payment-3");
+  await expectResponsive(page, 320);
+  const steps = await page.locator(".workflow-step").evaluateAll((items) => items.map((item) => item.getBoundingClientRect().left));
+  expect(new Set(steps).size).toBe(1);
 });
 
 test("starts a real analysis once and reads the persisted backend decision", async ({ page }) => {
@@ -56,9 +67,17 @@ test("opens recorded deterministic evidence, code and tests across viewports", a
   const selector = page.getByLabel("Dataset");
   if (await selector.count()) await selector.selectOption("replay");
   await expect(page.getByText("Deterministic replay", { exact: true })).toBeVisible();
+  for (const width of [1440, 768, 390, 320]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expectResponsive(page, width);
+  }
   await page.getByRole("link", { name: "Payment idempotency" }).click();
   await expect(page.locator(".decision-panel .status")).toHaveText("BLOCK");
   await expect(page.getByText("Payment idempotency · Deterministic replay", { exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Regression detected" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Test outcomes" })).toBeVisible();
+  await expect(page.locator(".verified-pair").first()).toContainText("Correct version Passed");
+  await expect(page.locator(".verified-pair").first()).toContainText("Changed version Failed");
   const tabs = page.getByRole("tablist");
   await tabs.getByRole("tab", { name: "Findings" }).focus();
   await page.keyboard.press("ArrowRight");
@@ -67,13 +86,41 @@ test("opens recorded deterministic evidence, code and tests across viewports", a
   await expect(page.getByRole("button", { name: "Copy code" })).toBeVisible();
   await expect(page.getByLabel("generated/test_generated.py").last()).toContainText("def test_replayed_payment");
   await tabs.getByRole("tab", { name: "Execution" }).click();
-  await page.getByText("View evidence", { exact: true }).first().click();
-  await expect(page.getByText("Observed status", { exact: true }).first()).toBeVisible();
-  for (const width of [1440, 1280, 768, 390]) {
+  const failedSuite = page.locator(".suite").filter({ has: page.getByRole("heading", { name: "Replay · changed candidate" }) });
+  await failedSuite.getByText("View evidence", { exact: true }).first().click();
+  await expect(failedSuite.getByText("Observed status", { exact: true }).first()).toBeVisible();
+  for (const width of [1440, 1280, 1024, 768, 390, 360, 320]) {
     await page.setViewportSize({ width, height: 900 });
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
-    await expect(page.getByRole("navigation", { name: "Primary" })).toBeVisible();
+    for (const name of ["Findings", "Test plan", "Generated tests", "Activity", "Execution"]) {
+      await tabs.getByRole("tab", { name, exact: true }).click();
+      await expectResponsive(page, width);
+    }
   }
+});
+
+test("explains incomplete analysis without reporting a regression", async ({ page }) => {
+  const scenario = { id: "payment-1", target: "payment-api", reference: "reference", candidate: "candidate" };
+  const run: Analysis = {
+    run_id: "00000000-0000-4000-8000-000000000001", scenario, origin: "live", stage: "report", status: "error",
+    context: null, plan: null, attempts: [], baseline_candidate: null, baseline_reference: null,
+    investigation: null, traces: [
+      { stage: "context", status: "completed", duration_ms: 50, errors: [] },
+      { stage: "planning", status: "error", duration_ms: 500, errors: ["Model unavailable (503)"] },
+    ], calls: [], errors: ["Model unavailable (503)"], report: null,
+  };
+  const gate: Gate = { run_id: run.run_id, scenario: scenario.id, origin: "live", decision: "REVIEW",
+    reasons: ["Model unavailable (503)"], verified_failures: [] };
+  await page.route("**/api/testpilot/scenarios", (route) => route.fulfill({ json: [scenario] }));
+  await page.route("**/api/testpilot/analyses/" + run.run_id, (route) => route.fulfill({ json: run }));
+  await page.route("**/api/testpilot/analyses/" + run.run_id + "/quality", (route) => route.fulfill({ json: gate }));
+  await page.setViewportSize({ width: 320, height: 844 });
+  await page.goto("/analysis?scenario=payment-1&run=" + run.run_id);
+  await expect(page.getByRole("heading", { name: "Review needed" })).toBeVisible();
+  await expect(page.getByText("No tests were executed.", { exact: false })).toBeVisible();
+  await expect(page.locator(".decision-panel")).toContainText("Model unavailable (503)");
+  await expect(page.getByRole("tab", { name: "Activity" })).toBeVisible();
+  await expect(page.getByRole("tab", { name: "Execution" })).toHaveCount(0);
+  await expectResponsive(page, 320);
 });
 
 test("renders unavailable and empty states with a retry", async ({ page }) => {

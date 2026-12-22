@@ -6,21 +6,23 @@ import { useState } from "react";
 import { useResource } from "@/hooks/use-resource";
 import { terminal, useAnalysis } from "@/hooks/use-analysis";
 import { getScenarios } from "@/lib/api";
-import { percent, scenarioInfo, seconds, shortRevision } from "@/lib/display";
+import { label, scenarioInfo, seconds, shortRevision } from "@/lib/display";
 import type { Analysis, EvaluationMode, Stage } from "@/lib/types";
-import { Metric, Notice, PageHeader, Status } from "@/components/ui";
+import { Notice, PageHeader } from "@/components/ui";
 import { Results } from "./results";
+import { DecisionPanel, ExecutionSummary } from "./summary";
 
 const workflow: { key: Stage; text: string }[] = [
-  { key: "context", text: "Repository context" }, { key: "planning", text: "Risk and test planning" },
+  { key: "context", text: "Read code changes" }, { key: "planning", text: "Assess risks and plan tests" },
   { key: "generation", text: "Test generation" }, { key: "validation", text: "Test validation" },
-  { key: "execution", text: "Test execution" }, { key: "investigation", text: "Failure investigation" },
+  { key: "execution", text: "Run tests on both versions" }, { key: "investigation", text: "Failure investigation" },
   { key: "report", text: "Quality report" },
 ];
 
 function Progress({ run }: { run?: Analysis }) {
   return <aside className="panel workflow-panel" aria-labelledby="workflow-title">
-    <div className="section-heading"><div><h2 id="workflow-title">Workflow</h2></div></div>
+    <div className="section-heading"><div><h2 id="workflow-title">Workflow</h2>
+      <p>{!run ? "Ready to start" : run.status === "error" ? "Finished with diagnostics" : label(run.status)}</p></div></div>
     <ol className="workflow-list">{workflow.map(({ key, text }) => {
       const visits = run?.traces?.filter((trace) => trace.stage === key) ?? [];
       const last = visits.at(-1);
@@ -29,7 +31,7 @@ function Progress({ run }: { run?: Analysis }) {
       const time = visits.length ? seconds(visits.reduce((sum, trace) => sum + trace.duration_ms, 0) / 1000) : null;
       return <li key={key} className={"workflow-step " + state} aria-current={active ? "step" : undefined}>
         <span className="step-dot" aria-hidden="true" />
-        <div><p>{text}</p><small>{state === "error" ? "Failed" : state === "unrecorded" ? "Not recorded" : state[0].toUpperCase() + state.slice(1)}</small></div>
+        <div><p>{text}</p><small>{state === "error" ? "Failed" : state === "unrecorded" ? "Not recorded" : label(state)}</small></div>
         {time && <code>{time}</code>}
       </li>;
     })}</ol>
@@ -48,20 +50,14 @@ export function AnalysisWorkspace({ initialScenario, initialRun, recordedMode }:
   const selected = records.find((item) => item.id === (selection || result.run?.scenario.id))
     ?? records[0];
   const current = result.run;
-  const attempt = current?.attempts?.at(-1);
   const displayed = recordedMode ? current?.scenario : selected ?? current?.scenario;
   const currentContext = current?.scenario.id === displayed?.id ? current?.context : undefined;
   const provenance = current?.origin === "replay" || recordedMode === "replay" ? "Deterministic replay"
     : recordedMode ? "Recorded live analysis" : "Live analysis";
   const readOnly = !!recordedMode;
-  const baseline = current?.baseline_candidate;
-  const generated = attempt?.candidate;
   const start = () => selected && void result.start(selected.id, accessCode || undefined);
-  const duration = [current?.baseline_reference, baseline,
-    ...(current?.attempts ?? []).flatMap((entry) => [entry.reference, entry.candidate])]
-    .filter((value) => value != null);
-  return <>
-    <PageHeader title="Regression analysis" description="Compare payment revisions and inspect the evidence behind a quality decision."
+  return <div className="analysis-page">
+    <PageHeader title="Regression analysis" description="Run a payment check and see what changed, what the tests found and why the quality gate reached its decision."
       action={readOnly ? <Link href="/evaluation" className="button secondary">Back to evaluation</Link> : undefined} />
     <section className="panel analysis-controls" aria-label="Analysis settings">
       {readOnly ? <div className="target-field"><p className="field-label">Recorded scenario</p>
@@ -71,6 +67,7 @@ export function AnalysisWorkspace({ initialScenario, initialRun, recordedMode }:
             {records.length ? records.map((item) => <option key={item.id} value={item.id}>{scenarioInfo(item.id).name}</option>)
               : <option value="">{scenarios.loading ? "Loading scenarios…" : "No scenarios available"}</option>}
           </select>
+          {selected && <p className="target-description">{scenarioInfo(selected.id).description}</p>}
           {requireAccessCode && <>
             <label htmlFor="analysis-access-code" className="field-label">Demo access code</label>
             <input id="analysis-access-code" type="password" autoComplete="off" value={accessCode}
@@ -88,31 +85,15 @@ export function AnalysisWorkspace({ initialScenario, initialRun, recordedMode }:
           <Play size={15} aria-hidden="true" />{result.busy ? (result.submitting ? "Starting…" : "Analysis running") : "Run analysis"}
         </button>}
     </section>
-    {!readOnly && scenarios.error && <div className="mt-4"><Notice title="Scenarios unavailable" retry={scenarios.retry}>{scenarios.error}</Notice></div>}
-    {result.submitError && <div className="mt-4"><Notice title="Analysis could not start" retry={start}>{result.submitError}</Notice></div>}
-    {result.error && <div className="mt-4"><Notice title={current && !terminal(current) ? "Connection interrupted" : "Run unavailable"} retry={result.retry}>{result.error}</Notice></div>}
-    <dl aria-label="Execution summary" className="panel metrics analysis-metrics">
-      <Metric name="Baseline tests" value={baseline?.total} detail="Candidate revision" />
-      <Metric name="Generated tests" value={generated?.total} detail="Candidate revision" />
-      <Metric name="Verified failures" value={result.gate?.verified_failures.length} detail="Quality gate evidence" />
-      <Metric name="Execution duration" value={duration.length ? seconds(duration.reduce((sum, item) => sum + item.duration_seconds, 0)) : null} detail={generated?.coverage ? percent(generated.coverage.percent_covered) + " generated coverage" : "All recorded suites"} />
-    </dl>
-    <div className="analysis-grid">
+    {!readOnly && scenarios.error && <Notice title="Scenarios unavailable" retry={scenarios.retry}>{scenarios.error}</Notice>}
+    {result.submitError && <Notice title="Analysis could not start" retry={start}>{result.submitError}</Notice>}
+    {result.error && <Notice title={current && !terminal(current) ? "Connection interrupted" : "Run unavailable"} retry={result.retry}>{result.error}</Notice>}
+    {(current || result.runId) && <DecisionPanel run={current} runId={result.runId} gate={result.gate} provenance={provenance}
+      error={result.error} gateError={result.gateError} retry={result.retry} />}
+    {current && <ExecutionSummary run={current} gate={result.gate} />}
+    <div className={"analysis-grid" + (current && terminal(current) ? " finished" : "")}>
       <Progress run={current} />
-      <div className="analysis-main">
-        {current || result.runId ? <section className="panel decision-panel" aria-labelledby="decision-title">
-          <div className="section-heading">
-            <div><h2 id="decision-title">Quality gate</h2><p><span>{current ? scenarioInfo(current.scenario.id).name + " · " : ""}{provenance}</span> <span aria-hidden="true">·</span> <code title={result.runId}>{result.runId?.slice(0, 8)}</code></p></div>
-            <Status value={result.gate?.decision ?? current?.status ?? "queued"} text={result.gate?.decision} />
-          </div>
-          <div className="panel-body" aria-live="polite">
-            {result.gate ? <>{result.gate.reasons.map((reason, index) => <p key={index}>{reason}</p>)}
-              {!!result.gate.verified_failures.length && <ul className="gate-evidence">{result.gate.verified_failures.map((item) => <li key={item}><code>{item}</code></li>)}</ul>}</>
-              : result.gateError ? <Notice title="Quality decision unavailable" retry={result.retry}>{result.gateError}</Notice>
-              : result.error ? <p className="muted">Waiting to reconnect to the run.</p>
-              : <p className="muted">{current && terminal(current) ? "Loading the backend decision…" : "The decision will appear after execution and reporting."}</p>}
-          </div>
-        </section> : null}
+      <div className="analysis-main" id="analysis-details">
         {current ? <Results key={current.run_id} run={current} gate={result.gate} /> :
           <section className="panel empty-workspace">
             <h2>{result.loading ? "Loading analysis…" : result.error ? "Analysis unavailable" : "Ready to analyse"}</h2>
@@ -121,5 +102,5 @@ export function AnalysisWorkspace({ initialScenario, initialRun, recordedMode }:
           </section>}
       </div>
     </div>
-  </>;
+  </div>;
 }
