@@ -39,9 +39,9 @@ One fresh deterministic replay on 16 December 2026 assessed all three scenarios.
 
 The baseline found **0/3** defects. Baseline plus reviewed replay tests found **3/3**. There were **3 valid**, **0 invalid** and **0 unassessed** additional tests, with **0 reference false positives**. The three runs took 229.781 seconds of wall time and 208.248 seconds of suite execution. Baseline candidate line coverage was 91.7%, 91.6% and 91.6%. Coverage describes what lines executed. A test can cover the payment path while missing the retry, overdraft or precision assertion that exposes a change.
 
-For payment-1, the reference source balance moved from USD 20.00 to 17.75 on the first transfer and stayed at 17.75 on retry. The candidate moved from 20.00 to 17.75 and then to 15.50. The replay test failed on the second payment ID and the recorded balance observations established the second debit. The same run produced `BLOCK` in the dashboard and CLI. [Captured execution evidence](images/execution.png)
+For payment-1, the reference source balance moved from USD 20.00 to 17.75 on the first transfer and stayed at 17.75 on retry. The candidate moved from 20.00 to 17.75 and then to 15.50. The replay test failed on the second payment ID and the recorded balance observations established the second debit. The same run produced `BLOCK` in the dashboard and CLI.
 
-Gemini configuration and Docker were unavailable on the verification machine. Actual submissions terminated with `REVIEW` for missing Gemini settings, and a restricted-runner smoke call reported the missing Docker CLI as an infrastructure error. Live token usage, model latency and live detection rates are unavailable. Replay executes reviewed test cases through a deterministic model double, so its detection rate reflects those cases on this fixture. [Evaluation screenshot](images/evaluation.png)
+Gemini configuration and Docker were unavailable on the verification machine. Actual submissions terminated with `REVIEW` for missing Gemini settings, and a restricted-runner smoke call reported the missing Docker CLI as an infrastructure error. Live token usage, model latency and live detection rates are unavailable. Replay executes reviewed test cases through a deterministic model double, so its detection rate reflects those cases on this fixture.
 
 ## Gate decisions
 
