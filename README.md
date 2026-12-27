@@ -10,4 +10,4 @@ TestPilot uses Gemini to review code changes against documented requirements and
 
 The demo uses simulated payments to explore duplicate transfers, insufficient funds and currency precision.
 
-[Try the demo](https://testpilot-kcj4.vercel.app/) ? [Run locally](docs/DASHBOARD.md) ? [Payment rules](demo_apps/payment_api/requirements.md)
+[Try the demo](https://testpilot-kcj4.vercel.app/) | [Run locally](docs/DASHBOARD.md) | [Payment rules](demo_apps/payment_api/requirements.md)

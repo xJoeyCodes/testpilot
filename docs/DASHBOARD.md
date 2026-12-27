@@ -1,6 +1,6 @@
 # TestPilot dashboard
 
-The dashboard runs a Next.js App Router frontend with strict TypeScript, React and Tailwind CSS. The design uses a warm neutral canvas, white panels, near-black actions, and an orange accent for navigation and progress. Chrome inspection of the live BVNK homepage confirmed the warm canvas, near-black headings and tightly tracked 600-weight titles. TestPilot uses the observed canvas #F1EFEB and heading colour #141413 at dashboard scale, with text #353432, white surfaces and restrained orange #FF671B. Plus Jakarta Sans and Geist Mono are served locally through Fontsource. [BVNK homepage](https://www.bvnk.com/)
+The dashboard uses Next.js, React and TypeScript.
 
 ## Start the demo
 
