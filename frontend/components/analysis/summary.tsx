@@ -75,7 +75,7 @@ export function DecisionPanel({ run, runId, gate, provenance, error, gateError, 
 }
 
 function Outcome({ title, execution, pending }: { title: string; execution?: Execution | null; pending: boolean }) {
-  return <div className="paired-outcome">
+  return <div className={"paired-outcome " + execution?.status}>
     <div className="paired-outcome-heading"><span>{title}</span>{execution && <Status value={execution.status} />}</div>
     {execution ? <>
       <p className="outcome-count"><strong>{execution.passed}</strong> / {execution.total} passed</p>
@@ -94,12 +94,17 @@ export function ExecutionSummary({ run, gate }: { run: Analysis; gate?: Gate }) 
     <div className="section-heading"><div><h2 id="execution-summary-title">Test outcomes</h2>
       <p>Compare the same test suites on the correct reference and changed candidate.</p></div></div>
     <div className="panel-body paired-summary">
-      <article className="paired-suite"><h3>Existing tests <span className="muted">(baseline)</span></h3>
-        <div className="paired-versions"><Outcome title="Correct version" execution={run.baseline_reference} pending={pending} />
-          <Outcome title="Changed version" execution={run.baseline_candidate} pending={pending} /></div></article>
-      <article className="paired-suite"><h3>{run.origin === "replay" ? "Replay tests" : "AI-generated tests"}</h3>
-        <div className="paired-versions"><Outcome title="Correct version" execution={latest?.reference} pending={pending} />
-          <Outcome title="Changed version" execution={latest?.candidate} pending={pending} /></div></article>
+      <table className="suite-comparison">
+        <thead><tr><th scope="col">Suite</th><th scope="col">Correct version</th><th scope="col">Changed version</th></tr></thead>
+        <tbody>{[
+          { name: "Existing tests", reference: run.baseline_reference, candidate: run.baseline_candidate },
+          { name: run.origin === "replay" ? "Replay tests" : "AI-generated tests", reference: latest?.reference, candidate: latest?.candidate },
+        ].map(({ name, reference, candidate }) => <tr key={name}>
+          <th scope="row">{name}</th>
+          <td><Outcome title="Correct version" execution={reference} pending={pending} /></td>
+          <td><Outcome title="Changed version" execution={candidate} pending={pending} /></td>
+        </tr>)}</tbody>
+      </table>
       <dl className="execution-totals"><div><dt>Verified failures</dt><dd>{gate?.verified_failures.length ?? "—"}</dd></div>
         <div><dt>Total execution time</dt><dd>{executions.length ? seconds(executions.reduce((sum, item) => sum + item.duration_seconds, 0)) : "—"}</dd></div>
         <div><dt>Generated test attempts</dt><dd>{run.attempts.length}</dd></div></dl>
