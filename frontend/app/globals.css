@@ -338,3 +338,11 @@ details[open] > summary svg { transform: rotate(180deg); }
   .suite-comparison tr > :is(th,td) { display: block; width: 100%; border: none; padding: 6px 0; }
   .paired-outcome-heading > span:first-child { display: inline; }
 }
+
+.result-picker { display: none; }
+.results-panel { scroll-margin-top: 12px; }
+@media (max-width: 600px) {
+  .results-panel .result-tabs { display: none; }
+  .result-picker { display: grid; gap: 6px; padding: 0 16px 14px; color: var(--color-muted); }
+  .result-picker select { background: white; color: var(--color-heading); border: 1px solid var(--color-border); border-radius: 8px; padding: 9px; min-height: 44px; font-size: 16px; }
+}

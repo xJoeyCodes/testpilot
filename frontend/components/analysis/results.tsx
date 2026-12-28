@@ -196,9 +196,16 @@ function Activity({ run }: { run: Analysis }) {
 export function Results({ run, gate }: { run: Analysis; gate?: Gate }) {
   const id = useId();
   const [selected, setSelected] = useState("");
+  const panel = useRef<HTMLElement>(null);
+  function showSection(key: string) {
+    setSelected(key);
+    if ((panel.current?.getBoundingClientRect().top ?? 0) < 0) {
+      panel.current?.scrollIntoView({ block: "start" });
+    }
+  }
   const buttons = useRef<Record<string, HTMLButtonElement | null>>({});
   const tabs: { key: string; name: string; content: ReactNode }[] = [];
-  if (run.plan || run.investigation || gate?.verified_failures.length) tabs.push({ key: "findings", name: "Findings", content: <Findings run={run} gate={gate} openExecution={() => setSelected("execution")} /> });
+  if (run.plan || run.investigation || gate?.verified_failures.length) tabs.push({ key: "findings", name: "Findings", content: <Findings run={run} gate={gate} openExecution={() => showSection("execution")} /> });
   if (run.plan?.scenarios.length) tabs.push({ key: "plan", name: "Test plan", content: <TestPlan cases={run.plan.scenarios} requirements={run.context?.requirements?.path} /> });
   if (run.attempts?.length) tabs.push({ key: "code", name: "Generated tests", content: <Generated run={run} /> });
   if (run.baseline_candidate || run.baseline_reference || run.attempts?.some((attempt) => attempt.candidate || attempt.reference)) tabs.push({ key: "execution", name: "Execution", content: <ExecutionView run={run} /> });
@@ -211,17 +218,22 @@ export function Results({ run, gate }: { run: Analysis; gate?: Gate }) {
     if (!(event.key in keys)) return;
     event.preventDefault();
     const key = tabs[keys[event.key]].key;
-    setSelected(key);
+    showSection(key);
     buttons.current[key]?.focus();
   }
 
-  return <section className="panel results-panel" aria-label="Analysis results">
+  return <section ref={panel} className="panel results-panel" aria-label="Analysis results">
     <div className="section-heading"><div><h2>Detailed analysis</h2><p>Inspect the findings, test plan, generated code and evidence.</p></div></div>
+    <label className="result-picker">Viewing
+      <select value={current.key} onChange={(event) => showSection(event.target.value)} aria-controls={id + "-panel"}>
+        {tabs.map((tab) => <option key={tab.key} value={tab.key}>{tab.name}</option>)}
+      </select>
+    </label>
     <div role="tablist" aria-label="Results" className="result-tabs">
       {tabs.map((tab, index) => <button key={tab.key} ref={(element) => { buttons.current[tab.key] = element; }}
         type="button" role="tab" id={id + "-" + tab.key} aria-selected={tab.key === current.key}
         aria-controls={id + "-panel"} tabIndex={tab.key === current.key ? 0 : -1}
-        onKeyDown={(event) => navigate(event, index)} onClick={() => setSelected(tab.key)}>{tab.name}</button>)}
+        onKeyDown={(event) => navigate(event, index)} onClick={() => showSection(tab.key)}>{tab.name}</button>)}
     </div>
     <div role="tabpanel" tabIndex={0} id={id + "-panel"} aria-labelledby={id + "-" + current.key} className="panel-body">{current.content}</div>
   </section>;

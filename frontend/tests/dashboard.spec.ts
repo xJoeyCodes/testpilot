@@ -80,6 +80,7 @@ test("opens recorded deterministic evidence, code and tests across viewports", a
   await page.locator(".verified-checks > summary").click();
   await expect(page.locator(".verified-pair").first()).toContainText("Correct version Passed");
   await expect(page.locator(".verified-pair").first()).toContainText("Changed version Failed");
+  await page.setViewportSize({ width: 1280, height: 900 });
   const tabs = page.getByRole("tablist");
   await tabs.getByRole("tab", { name: "Findings" }).focus();
   await page.keyboard.press("ArrowRight");
@@ -94,7 +95,8 @@ test("opens recorded deterministic evidence, code and tests across viewports", a
   for (const width of [1440, 1280, 1024, 768, 390, 360, 320]) {
     await page.setViewportSize({ width, height: 900 });
     for (const name of ["Findings", "Test plan", "Generated tests", "Activity", "Execution"]) {
-      await tabs.getByRole("tab", { name, exact: true }).click();
+      if (width <= 600) await page.getByLabel("Viewing").selectOption({ label: name });
+      else await tabs.getByRole("tab", { name, exact: true }).click();
       await expectResponsive(page, width);
     }
   }
@@ -120,7 +122,7 @@ test("explains incomplete analysis without reporting a regression", async ({ pag
   await expect(page.getByRole("heading", { name: "Review needed" })).toBeVisible();
   await expect(page.getByText("No tests were executed.", { exact: false })).toBeVisible();
   await expect(page.locator(".decision-panel")).toContainText("Model unavailable (503)");
-  await expect(page.getByRole("tab", { name: "Activity" })).toBeVisible();
+  await expect(page.getByLabel("Viewing")).toHaveValue("activity");
   await expect(page.getByRole("tab", { name: "Execution" })).toHaveCount(0);
   await expectResponsive(page, 320);
 });
