@@ -20,10 +20,18 @@ const workflow: { key: Stage; text: string }[] = [
 ];
 
 function Progress({ run }: { run?: Analysis }) {
+  const [expanded, setExpanded] = useState(false);
+  const completed = workflow.filter(({ key }) => run?.traces?.filter((visit) => visit.stage === key).at(-1)?.status === "completed").length;
+  const elapsed = run?.traces?.reduce((sum, visit) => sum + visit.duration_ms, 0);
   return <aside className="panel workflow-panel" aria-labelledby="workflow-title">
     <div className="section-heading"><div><h2 id="workflow-title">Workflow</h2>
       <p>{!run ? "Ready to start" : run.status === "error" ? "Finished with diagnostics" : label(run.status)}</p></div></div>
-    <ol className="workflow-list">{workflow.map(({ key, text }) => {
+    {run && terminal(run) && <button className="workflow-toggle" type="button" aria-expanded={expanded}
+      aria-controls="workflow-stages" onClick={() => setExpanded(!expanded)}>
+      {completed} of {workflow.length} stages completed {elapsed != null && " / " + seconds(elapsed / 1000)}
+      <span>{expanded ? "Hide stages" : "Show stages"}</span>
+    </button>}
+    <ol id="workflow-stages" className="workflow-list">{workflow.map(({ key, text }) => {
       const visits = run?.traces?.filter((trace) => trace.stage === key) ?? [];
       const last = visits.at(-1);
       const active = run?.status === "running" && run.stage === key;
@@ -92,7 +100,7 @@ export function AnalysisWorkspace({ initialScenario, initialRun, recordedMode }:
       error={result.error} gateError={result.gateError} retry={result.retry} />}
     {current && <ExecutionSummary run={current} gate={result.gate} />}
     <div className={"analysis-grid" + (current && terminal(current) ? " finished" : "")}>
-      <Progress run={current} />
+      <Progress key={current?.run_id} run={current} />
       <div className="analysis-main" id="analysis-details">
         {current ? <Results key={current.run_id} run={current} gate={result.gate} /> :
           <section className="panel empty-workspace">

@@ -80,6 +80,9 @@ test("opens recorded deterministic evidence, code and tests across viewports", a
   await page.locator(".verified-checks > summary").click();
   await expect(page.locator(".verified-pair").first()).toContainText("Correct version Passed");
   await expect(page.locator(".verified-pair").first()).toContainText("Changed version Failed");
+  await expect(page.locator(".workflow-list")).toBeHidden();
+  await page.locator(".workflow-toggle").click();
+  await expect(page.locator(".workflow-list")).toBeVisible();
   await page.setViewportSize({ width: 1280, height: 900 });
   const tabs = page.getByRole("tablist");
   await tabs.getByRole("tab", { name: "Findings" }).focus();

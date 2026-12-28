@@ -346,3 +346,10 @@ details[open] > summary svg { transform: rotate(180deg); }
   .result-picker { display: grid; gap: 6px; padding: 0 16px 14px; color: var(--color-muted); }
   .result-picker select { background: white; color: var(--color-heading); border: 1px solid var(--color-border); border-radius: 8px; padding: 9px; min-height: 44px; font-size: 16px; }
 }
+
+.workflow-toggle { display: none; }
+@media (max-width: 900px) {
+  .workflow-toggle { display: flex; flex-wrap: wrap; justify-content: space-between; padding: 0 16px 16px; width: 100%; gap: 8px; min-height: 44px; }
+  .workflow-toggle span { color: var(--color-primary-hover); font-weight: 600; }
+  .workflow-toggle[aria-expanded=false] + .workflow-list { display: none; }
+}
