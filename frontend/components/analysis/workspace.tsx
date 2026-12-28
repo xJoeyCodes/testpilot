@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, ChevronRight, Play } from "lucide-react";
+import { ArrowRight, ChevronRight, LoaderCircle, Play } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { useResource } from "@/hooks/use-resource";
@@ -90,7 +90,7 @@ export function AnalysisWorkspace({ initialScenario, initialRun, recordedMode }:
       {readOnly ? <span className="technical-label">{provenance}</span> :
         <button type="button" className="button primary"
           disabled={result.busy || !selected || (requireAccessCode && !accessCode)} onClick={start}>
-          <Play size={15} aria-hidden="true" />{result.busy ? (result.submitting ? "Starting…" : "Analysis running") : "Run analysis"}
+          {result.busy ? <LoaderCircle className="run-spinner" size={15} aria-hidden="true" /> : <Play size={15} aria-hidden="true" />}{result.busy ? (result.submitting ? "Starting…" : "Analysis running") : "Run analysis"}
         </button>}
     </section>
     {!readOnly && scenarios.error && <Notice title="Scenarios unavailable" retry={scenarios.retry}>{scenarios.error}</Notice>}

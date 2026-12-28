@@ -60,6 +60,7 @@ function TestPlan({ cases, requirements }: { cases: PlannedCase[]; requirements?
 function CodeViewer({ source, file }: { source: string; file: string }) {
   const [feedback, setFeedback] = useState("");
   async function copy() {
+    setFeedback("Copying...");
     try {
       await navigator.clipboard.writeText(source);
       setFeedback("Code copied");
@@ -70,7 +71,7 @@ function CodeViewer({ source, file }: { source: string; file: string }) {
   return <div className="code-viewer">
     <div className="code-header"><code>{file}</code><div>
       <span className="copy-status" role="status">{feedback}</span>
-      <button className="button secondary compact" type="button" onClick={() => void copy()}>
+      <button className="button secondary compact" type="button" disabled={feedback === "Copying..."} onClick={() => void copy()}>
         {feedback === "Code copied" ? <Check size={15} aria-hidden="true" /> : <Copy size={15} aria-hidden="true" />} Copy code
       </button>
     </div></div>

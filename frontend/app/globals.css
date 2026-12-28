@@ -353,3 +353,13 @@ details[open] > summary svg { transform: rotate(180deg); }
   .workflow-toggle span { color: var(--color-primary-hover); font-weight: 600; }
   .workflow-toggle[aria-expanded=false] + .workflow-list { display: none; }
 }
+
+.results-panel [role=tabpanel], .analysis-grid .empty-workspace { min-height: 260px; }
+.analysis-controls .primary { min-width: 170px; }
+@media (prefers-reduced-motion: no-preference) {
+  .run-spinner { animation: run-spin 900ms linear infinite; }
+  .analysis-page details[open] > :not(summary) { animation: reveal-evidence 160ms ease-out; }
+  .analysis-page summary svg { transition: transform 160ms ease-out; }
+}
+@keyframes run-spin { to { transform: rotate(360deg); } }
+@keyframes reveal-evidence { from { opacity: 0; transform: translateY(-3px); } }
