@@ -10,9 +10,25 @@ const decisions = {
   REVIEW: { title: "Review needed", detail: "The evidence is incomplete or uncertain. A release decision needs further review.", icon: CircleHelp },
 };
 
+function replayEvidence(run: Analysis | undefined, gate?: Gate) {
+  if (gate?.decision !== "BLOCK") return;
+  for (const failure of gate.verified_failures) {
+    const suite = failure.startsWith("baseline:") ? run?.baseline_candidate : run?.attempts.at(-1)?.candidate;
+    const test = suite?.tests.find((item) => failure.endsWith(item.class_name + "::" + item.name));
+    const [first, retry] = test?.payments ?? [];
+    if (first?.key && retry && first.key === retry.key && first.source === retry.source &&
+        first.destination === retry.destination && first.amount === retry.amount && first.currency === retry.currency &&
+        first.balance_after === retry.balance_before && Number(first.balance_before) > Number(first.balance_after) &&
+        Number(retry.balance_before) > Number(retry.balance_after) && retry.balance_after !== null) {
+      return first.currency + " " + first.balance_before + " ? " + first.balance_after + " ? " + retry.balance_after;
+    }
+  }
+}
+
 export function DecisionPanel({ run, runId, gate, provenance, error, gateError, retry }: {
   run?: Analysis; runId?: string; gate?: Gate; provenance: string; error?: string; gateError?: string; retry: () => void;
 }) {
+  const balances = replayEvidence(run, gate);
   const decision = gate && decisions[gate.decision];
   const Icon = decision?.icon ?? ShieldCheck;
   const status = gate?.decision ?? run?.status ?? "queued";
@@ -26,12 +42,13 @@ export function DecisionPanel({ run, runId, gate, provenance, error, gateError, 
     <div className="panel-body decision-body" aria-live="polite">
       {gate && decision ? <>
         <div className="decision-callout"><Icon aria-hidden="true" size={26} strokeWidth={1.6} />
-          <div><h3>{decision.title}</h3><p>{decision.detail}</p></div></div>
+          <div><h3>{decision.title}</h3><p>{balances ? "Retrying the same payment debited the source wallet twice." : decision.detail}</p>
+            {balances && <p><strong>Source balance</strong> {balances}</p>}</div></div>
         {run && terminal(run) && !hasExecution && <p className="run-note">No tests were executed. See the workflow diagnostics below.</p>}
         {run?.status === "error" && hasExecution && <p className="run-note">The workflow reported an error. The quality decision reflects the available execution evidence.</p>}
         {!!gate.reasons.length && <div className="decision-reasons"><h3>Decision evidence</h3>
           <ul>{gate.reasons.map((reason, index) => <li key={index}>{reason}</li>)}</ul></div>}
-        {!!gate.verified_failures.length && <div className="verified-checks"><h3>{gate.verified_failures.length} verified failure{gate.verified_failures.length === 1 ? "" : "s"}</h3>
+        {!!gate.verified_failures.length && <details className="verified-checks"><summary>View evidence</summary><h3>{gate.verified_failures.length} verified failure{gate.verified_failures.length === 1 ? "" : "s"}</h3>
           {gate.verified_failures.map((failure, index) => {
             const name = failure.split("::").at(-1) ?? failure;
             const planned = run?.plan?.scenarios.find((item) => item.test_name === name);
@@ -44,7 +61,7 @@ export function DecisionPanel({ run, runId, gate, provenance, error, gateError, 
               {observed?.message && <details><summary>Observed assertion failure</summary><pre>{observed.message}</pre></details>}
               <code>{failure}</code>
             </article>;
-          })}</div>}
+          })}</details>}
       </> : gateError ? <Notice title="Quality decision unavailable" retry={retry}>{gateError}</Notice>
         : error ? <p className="muted">Waiting to reconnect to the run.</p>
         : <div className="decision-callout"><Icon size={26} strokeWidth={1.6} aria-hidden="true" /><div>

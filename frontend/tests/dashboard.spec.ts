@@ -76,6 +76,8 @@ test("opens recorded deterministic evidence, code and tests across viewports", a
   await expect(page.getByText("Payment idempotency · Deterministic replay", { exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Regression detected" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Test outcomes" })).toBeVisible();
+  await expect(page.locator(".decision-panel")).toContainText("Retrying the same payment");
+  await page.locator(".verified-checks > summary").click();
   await expect(page.locator(".verified-pair").first()).toContainText("Correct version Passed");
   await expect(page.locator(".verified-pair").first()).toContainText("Changed version Failed");
   const tabs = page.getByRole("tablist");
