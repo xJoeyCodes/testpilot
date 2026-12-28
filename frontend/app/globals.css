@@ -198,7 +198,7 @@ a { color: inherit; text-decoration: none; }
 .result-stack p,.finding-row p { margin-top: 5px; }
 .row-heading { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 12px; align-items: start; min-width: 0; }
 .row-heading > :first-child { min-width: 0; }
-.result-block, .finding-row { border: 1px solid var(--color-border); border-radius: 9px; padding: 16px; min-width: 0; overflow-wrap: anywhere; }
+.result-block, .finding-row { min-width: 0; overflow-wrap: anywhere; }
 .finding-list { display: grid; gap: 12px; margin-top: 12px; }
 .expected-block { background: var(--color-surface-muted); padding: 12px; margin-top: 12px; border-radius: 7px; }
 .source-references { display: grid; gap: 5px; margin-top: 12px; }
@@ -212,7 +212,8 @@ a { color: inherit; text-decoration: none; }
 .fact-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px 22px; margin-top: 14px; }
 .fact-grid dt,.payment-observation dt { color: var(--color-muted); font-size: 12px; }
 .fact-grid dd { margin: 3px 0 0; overflow-wrap: anywhere; }
-.investigation-facts > div { border: 1px solid var(--color-border); background: var(--color-surface-secondary); padding: 12px; border-radius: 7px; }
+.investigation-facts > div, .finding-row, .result-stack > .result-block + .result-block { border-top: 1px solid var(--color-border); padding-top: 16px; }
+.investigation-facts dt { font-size: 14px; font-weight: 650; color: var(--color-heading); }
 .citation { display: grid; gap: 5px; margin-top: 12px; }
 .table-scroll { overflow-x: auto; min-width: 0; }
 table { border-collapse: collapse; width: 100%; text-align: left; }
@@ -313,7 +314,7 @@ details[open] > summary svg { transform: rotate(180deg); }
   .site-nav { justify-content: space-between; gap: 12px; }
   .metric { padding: 13px 14px; }
   .execution-totals { grid-template-columns: repeat(2,minmax(0,1fr)); }
-  .result-block, .finding-row { padding: 12px; }
+
   .suite-counts { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .payment-observation dl > div { grid-template-columns: minmax(0,1fr); gap: 2px; }
   details summary { min-height: 40px; display: flex; align-items: center; gap: 5px; }
